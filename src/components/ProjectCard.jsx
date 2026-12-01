@@ -145,11 +145,36 @@ export default function ProjectCard({ project }) {
         <div>
           {isLand ? (
             <div className="flex items-baseline justify-between mb-1">
-              {Number(project.landSharePrice) > 0 ? (
+              {Number(project.perUnitPrice) > 0 ? (
                 <>
                   <div>
                     <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                      {lang === 'bn' ? 'বুকিং / প্রতি কাঠা' : 'Booking / Unit Price'}
+                      {lang === 'bn'
+                        ? (project.priceUnit === 'Satak' ? 'প্রতি শতক মূল্য' : 'প্রতি কাঠা মূল্য')
+                        : `Per ${project.priceUnit || 'Katha'} Price`}
+                    </span>
+                    <span className="text-base font-extrabold text-primary-700">
+                      {formatBDT(project.perUnitPrice)}
+                      <span className="text-[11px] font-semibold text-slate-500">
+                        {' '}/ {project.priceUnit || 'Katha'}
+                      </span>
+                    </span>
+                  </div>
+
+                  <div className="text-right">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                      {lang === 'bn' ? 'মোট জমির মূল্য' : 'Total Land Price'}
+                    </span>
+                    <span className="text-xs font-bold text-slate-700">
+                      {formatBDT(project.estimatedTotalCost)}
+                    </span>
+                  </div>
+                </>
+              ) : Number(project.landSharePrice) > 0 ? (
+                <>
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                      {lang === 'bn' ? 'বুকিং মানি' : 'Booking Money'}
                     </span>
                     <span className="text-base font-extrabold text-primary-700">
                       {formatBDT(project.landSharePrice)}

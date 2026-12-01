@@ -65,7 +65,8 @@ export function matchesBudgetRange(project, rangeValue) {
 
   const sharePrice = Number(project?.landSharePrice) || 0;
   const totalPrice = Number(project?.estimatedTotalCost) || 0;
-  const prices = [sharePrice, totalPrice].filter(v => v > 0);
+  const perUnitPrice = Number(project?.perUnitPrice) || 0;
+  const prices = [sharePrice, totalPrice, perUnitPrice].filter(v => v > 0);
 
   if (prices.length === 0) return false;
   return prices.some(p => p >= min && (max === Infinity ? true : p < max));

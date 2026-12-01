@@ -68,6 +68,8 @@ export default function AdminProjects() {
     totalUnits: 63,
     floors: 'G+9',
     landSharePrice: 1800000,
+    perUnitPrice: 0,
+    priceUnit: 'Katha',
     estimatedConstructionCost: 2500000,
     estimatedTotalCost: 4300000,
     constructionPeriod: '30 Months',
@@ -131,6 +133,8 @@ export default function AdminProjects() {
             totalUnits: 1,
             floors: 'Plot',
             landSharePrice: 0,
+            perUnitPrice: 1700000,
+            priceUnit: 'Katha',
             estimatedConstructionCost: 0,
             estimatedTotalCost: 8500000,
             constructionPeriod: 'Immediate Registry',
@@ -220,6 +224,8 @@ export default function AdminProjects() {
       googleMapUrl: p.googleMapUrl || '',
       unitFloor: p.unitFloor || '',
       flatCondition: p.flatCondition || 'Intake',
+      perUnitPrice: p.perUnitPrice || 0,
+      priceUnit: p.priceUnit || 'Katha',
       landArea: p.landArea || p.apartmentSize || '5 Katha',
       roadWidth: p.roadWidth || '25 Feet Wide Road',
       facing: p.facing || 'South-East Facing',
@@ -459,6 +465,8 @@ export default function AdminProjects() {
         : [],
       amenities: formData.amenities ? formData.amenities.split(',').map(s => s.trim()) : [],
       landSharePrice: Number(formData.landSharePrice) || 0,
+      perUnitPrice: isLand ? (Number(formData.perUnitPrice) || 0) : 0,
+      priceUnit: isLand ? (formData.priceUnit || 'Katha') : '',
       estimatedConstructionCost: Number(formData.estimatedConstructionCost) || 0,
       estimatedTotalCost: Number(formData.estimatedTotalCost) || 0,
       bedrooms: isLand ? 0 : (Number(formData.bedrooms) || 0),
@@ -627,9 +635,11 @@ export default function AdminProjects() {
                             {formatBDT(p.estimatedTotalCost)}
                           </span>
                           <span className="text-[10px] text-slate-400">
-                            {Number(p.landSharePrice) > 0
-                              ? `Booking: ${formatBDT(p.landSharePrice)}`
-                              : (p.landCategory || 'Total Land Price')}
+                            {Number(p.perUnitPrice) > 0
+                              ? `${formatBDT(p.perUnitPrice)} / ${p.priceUnit || 'Katha'}`
+                              : Number(p.landSharePrice) > 0
+                                ? `Booking: ${formatBDT(p.landSharePrice)}`
+                                : (p.landCategory || 'Total Land Price')}
                           </span>
                         </>
                       ) : p.category === 'Ready Flats' ? (
@@ -1090,8 +1100,32 @@ export default function AdminProjects() {
                           </div>
 
                           <div>
+                            <label className="block font-semibold text-slate-700 mb-1">
+                              Per Unit Price (BDT)
+                            </label>
+                            <div className="flex gap-1.5">
+                              <input
+                                type="number"
+                                value={formData.perUnitPrice || 0}
+                                onChange={e => setFormData({ ...formData, perUnitPrice: e.target.value })}
+                                placeholder="e.g. 1700000"
+                                className="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-primary-600"
+                              />
+                              <select
+                                value={formData.priceUnit || 'Katha'}
+                                onChange={e => setFormData({ ...formData, priceUnit: e.target.value })}
+                                className="w-24 px-2 py-2 rounded-xl border border-slate-200 bg-white font-semibold text-slate-700 focus:outline-none focus:border-primary-600"
+                              >
+                                <option value="Katha">Katha (কাঠা)</option>
+                                <option value="Satak">Satak (শতক)</option>
+                              </select>
+                            </div>
+                            <span className="text-[10px] text-slate-400">Price per Katha or Satak</span>
+                          </div>
+
+                          <div>
                             <label className="block font-semibold text-slate-600 mb-1">
-                              Booking / Per Katha (Optional)
+                              Booking Money (Optional)
                             </label>
                             <input
                               type="number"
@@ -1101,7 +1135,9 @@ export default function AdminProjects() {
                             />
                             <span className="text-[10px] text-slate-400">Set 0 for full cash sale</span>
                           </div>
+                        </div>
 
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
                           <div>
                             <label className="block font-semibold text-slate-600 mb-1">
                               Development / Utility Charge

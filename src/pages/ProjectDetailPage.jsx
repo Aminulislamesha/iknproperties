@@ -92,7 +92,7 @@ export default function ProjectDetailPage() {
     );
     const element = document.createElement('a');
     const summaryText = isLand
-      ? `IKN PROPERTIES - OFFICIAL LAND PROJECT BROCHURE\n=========================================\nProject: ${project?.title}\nCategory: ${project?.category}\nLocation: ${project?.location}\nLand Area: ${project?.landArea || project?.apartmentSize}\nAvailable Plots: ${project?.totalUnits || 1}\nFront Road: ${project?.roadWidth || '20ft+'}\nFacing: ${project?.facing || 'N/A'}\nZoning: ${project?.landCategory || 'Residential'}\nTotal Land Price: ${project?.estimatedTotalCost} BDT\nLegal Status: ${project?.legalStatus || 'Verified Deed & Mutation'}\nHotline: 01703-033789, 01721-961935\nWebsite: https://iknproperties.com/`
+      ? `IKN PROPERTIES - OFFICIAL LAND PROJECT BROCHURE\n=========================================\nProject: ${project?.title}\nCategory: ${project?.category}\nLocation: ${project?.location}\nLand Area: ${project?.landArea || project?.apartmentSize}\nAvailable Plots: ${project?.totalUnits || 1}\nFront Road: ${project?.roadWidth || '20ft+'}\nFacing: ${project?.facing || 'N/A'}\nZoning: ${project?.landCategory || 'Residential'}\n${Number(project?.perUnitPrice) > 0 ? `Per ${project?.priceUnit || 'Katha'} Price: ${project?.perUnitPrice} BDT\n` : ''}Total Land Price: ${project?.estimatedTotalCost} BDT\nLegal Status: ${project?.legalStatus || 'Verified Deed & Mutation'}\nHotline: 01703-033789, 01721-961935\nWebsite: https://iknproperties.com/`
       : `IKN PROPERTIES - OFFICIAL PROJECT BROCHURE\n=========================================\nProject: ${project?.title}\nLocation: ${project?.location}\nUnits: ${project?.totalUnits} (${project?.floors || 'G+9'})\nApartment Size: ${project?.apartmentSize}\nBedrooms: ${project?.bedrooms} | Bathrooms: ${project?.bathrooms} | Balconies: ${project?.balconies}\nLand Share Price: ${project?.landSharePrice} BDT\nEstimated Construction Cost: ${project?.estimatedConstructionCost} BDT\nEstimated Total Cost: ${project?.estimatedTotalCost} BDT\nLegal Status: RAJUK G+9 Approved, Mutation & Land Registration 100% Done.\nHotline: 01703-033789, 01721-961935\nWebsite: https://iknproperties.com/`;
     const file = new Blob([summaryText], { type: 'text/plain' });
     element.href = URL.createObjectURL(file);
@@ -572,9 +572,17 @@ export default function ProjectDetailPage() {
                       <span>Land Area:</span>
                       <span className="font-bold text-slate-800">{displayArea}</span>
                     </div>
+                    {Number(project.perUnitPrice) > 0 && (
+                      <div className="flex justify-between text-slate-600">
+                        <span>Per {project.priceUnit || 'Katha'} Price:</span>
+                        <span className="font-bold text-primary-700">
+                          {formatBDT(project.perUnitPrice)} / {project.priceUnit || 'Katha'}
+                        </span>
+                      </div>
+                    )}
                     {Number(project.landSharePrice) > 0 && (
                       <div className="flex justify-between text-slate-600">
-                        <span>Booking / Per Katha:</span>
+                        <span>Booking Money:</span>
                         <span className="font-bold text-primary-700">{formatBDT(project.landSharePrice)}</span>
                       </div>
                     )}
