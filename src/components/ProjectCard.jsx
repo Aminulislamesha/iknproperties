@@ -8,9 +8,11 @@ import {
   ShieldCheck,
   ArrowRight,
   Navigation,
-  Layers
+  Layers,
+  ExternalLink
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { formatFlatCondition } from '../utils/projectFilters';
 
 export const isLandProject = (project) =>
   project?.projectType === 'land' ||
@@ -21,6 +23,7 @@ export const isLandProject = (project) =>
 export default function ProjectCard({ project }) {
   const { lang, formatBDT, openInquiryModal } = useApp();
   const isLand = isLandProject(project);
+  const isReadyFlat = !isLand && project?.category === 'Ready Flats';
 
   const areaDisplay = isLand
     ? project.landArea || project.apartmentSize || '5 Katha'
@@ -48,31 +51,49 @@ export default function ProjectCard({ project }) {
           )}
         </div>
 
-        {/* Bottom Left Legal/Approval Badge */}
+        {/* Bottom Left Legal/Approval/Condition Badge */}
         <div className="absolute bottom-3 left-3 bg-brandDark/85 backdrop-blur-md px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gold flex items-center gap-1 border border-gold/30 max-w-[60%]">
           <ShieldCheck className="w-3.5 h-3.5 text-gold shrink-0" />
           <span className="truncate">
             {isLand
-              ? project.landCategory || 'Verified Deed & Mutation'
-              : 'RAJUK G+9 Approved'}
+              ? (project.landCategory || 'Verified Deed & Mutation')
+              : isReadyFlat && project.flatCondition
+                ? formatFlatCondition(project.flatCondition, lang)
+                : 'RAJUK G+9 Approved'}
           </span>
         </div>
 
-        {/* Bottom Right Size/Units pill */}
+        {/* Bottom Right Size/Units/Floor pill */}
         <div className="absolute bottom-3 right-3 bg-white/90 backdrop-blur-md px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-800 shadow">
           {isLand
             ? `${areaDisplay}${project.totalUnits > 1 ? ` • ${project.totalUnits} Plots` : ''}`
-            : `${project.totalUnits} Units • ${project.floors}`}
+            : isReadyFlat && project.unitFloor
+              ? `${project.unitFloor}${project.floors ? ` • ${project.floors}` : ''}`
+              : `${project.totalUnits} Units • ${project.floors}`}
         </div>
       </div>
 
       {/* Body Information */}
       <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
         <div>
-          {/* Location */}
-          <div className="flex items-center gap-1.5 text-xs text-slate-500 mb-1.5">
-            <MapPin className="w-3.5 h-3.5 text-primary-600 shrink-0" />
-            <span className="truncate">{lang === 'bn' ? project.locationBn || project.location : project.location}</span>
+          {/* Location + Optional Google Maps Link */}
+          <div className="flex items-center justify-between gap-2 text-xs text-slate-500 mb-1.5">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <MapPin className="w-3.5 h-3.5 text-primary-600 shrink-0" />
+              <span className="truncate">{lang === 'bn' ? project.locationBn || project.location : project.location}</span>
+            </div>
+            {project.googleMapUrl && (
+              <a
+                href={project.googleMapUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-primary-700 hover:bg-emerald-100 font-bold text-[10px] shrink-0 transition"
+                title="View on Google Maps"
+              >
+                <span>Map</span>
+                <ExternalLink className="w-2.5 h-2.5" />
+              </a>
+            )}
           </div>
 
           {/* Project Title */}
@@ -166,6 +187,27 @@ export default function ProjectCard({ project }) {
                 </>
               )}
             </div>
+          ) : isReadyFlat ? (
+            <div className="flex items-baseline justify-between mb-1">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                  {lang === 'bn' ? 'ফ্ল্যাটের মূল্য' : 'Total Flat Price'}
+                </span>
+                <span className="text-base font-extrabold text-primary-700">
+                  {formatBDT(project.estimatedTotalCost || project.landSharePrice)}
+                </span>
+              </div>
+
+              <div className="text-right">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                  {lang === 'bn' ? 'তলা ও ধরন' : 'Floor & Type'}
+                </span>
+                <span className="text-xs font-bold text-slate-700">
+                  {project.unitFloor ? `${project.unitFloor}` : project.floors}
+                  {project.flatCondition ? ` • ${project.flatCondition}` : ''}
+                </span>
+              </div>
+            </div>
           ) : (
             <div className="flex items-baseline justify-between mb-1">
               <div>
@@ -188,8 +230,8 @@ export default function ProjectCard({ project }) {
             </div>
           )}
 
-          {/* Progress Bar (for buildings, or land development if percentage > 0) */}
-          {project.progressPercentage !== undefined && (!isLand || Number(project.progressPercentage) > 0) && (
+          {/* Progress Bar (for under-construction buildings, or land development if < 100%) */}
+          {project.progressPercentage !== undefined && !isReadyFlat && (!isLand || Number(project.progressPercentage) > 0) && (
             <div className="space-y-1 pt-1">
               <div className="flex justify-between text-[10px] font-semibold text-slate-500">
                 <span className="truncate pr-2">

@@ -25,6 +25,7 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
 import { isLandProject } from '../components/ProjectCard';
+import { FLAT_CONDITIONS } from '../utils/projectFilters';
 
 export default function AdminProjects() {
   const { token } = useAuth();
@@ -55,6 +56,9 @@ export default function AdminProjects() {
     status: 'Ongoing',
     location: '',
     locationBn: '',
+    googleMapUrl: '',
+    unitFloor: '',
+    flatCondition: 'Intake',
     apartmentSize: '1,250 SFT',
     landArea: '5 Katha',
     plotNumber: '',
@@ -104,6 +108,7 @@ export default function AdminProjects() {
   const openAddModal = (type = 'apartment') => {
     setEditingId(null);
     const isLand = type === 'land';
+    const isReady = type === 'ready';
     setFormData(
       isLand
         ? {
@@ -114,6 +119,9 @@ export default function AdminProjects() {
             status: 'Available',
             location: 'Purbachal / Ashulia / Dhaka',
             locationBn: 'পূর্বাচল / আশুলিয়া / ঢাকা',
+            googleMapUrl: '',
+            unitFloor: '',
+            flatCondition: 'Intake',
             apartmentSize: '5 Katha',
             landArea: '5 Katha',
             plotNumber: 'Plot 12, Block B',
@@ -153,28 +161,31 @@ export default function AdminProjects() {
             projectType: 'apartment',
             title: '',
             titleBn: '',
-            category: 'Land Share Flats',
-            status: 'Ongoing',
+            category: isReady ? 'Ready Flats' : 'Land Share Flats',
+            status: isReady ? 'Ready' : 'Ongoing',
             location: 'Eastern Road, North Badda, Dhaka',
             locationBn: 'ইস্টার্ন রোড, উত্তর বাড্ডা, ঢাকা',
+            googleMapUrl: '',
+            unitFloor: isReady ? '4th Floor' : '',
+            flatCondition: 'Intake',
             apartmentSize: '1,250 SFT',
             landArea: '5 Katha',
             plotNumber: '',
             roadWidth: '25 Feet Wide Road',
             facing: 'South Facing',
             landCategory: 'Residential Plot',
-            totalUnits: 63,
+            totalUnits: isReady ? 1 : 63,
             floors: 'G+9',
-            landSharePrice: 1800000,
-            estimatedConstructionCost: 2500000,
-            estimatedTotalCost: 4300000,
-            constructionPeriod: '30 Months',
+            landSharePrice: isReady ? 0 : 1800000,
+            estimatedConstructionCost: isReady ? 0 : 2500000,
+            estimatedTotalCost: isReady ? 6500000 : 4300000,
+            constructionPeriod: isReady ? 'Immediate Handover' : '30 Months',
             bedrooms: 3,
             bathrooms: 3,
             balconies: 2,
             lifts: 2,
-            pilingStatus: 'Piling in Progress',
-            progressPercentage: 40,
+            pilingStatus: isReady ? 'Ready for Handover' : 'Piling in Progress',
+            progressPercentage: isReady ? 100 : 40,
             rajukApproval: 'Approved for G+9 Residential Building',
             legalStatus: 'Land Registration Completed',
             soilTest: 'Completed',
@@ -206,6 +217,9 @@ export default function AdminProjects() {
     setFormData({
       ...p,
       projectType: detectedType,
+      googleMapUrl: p.googleMapUrl || '',
+      unitFloor: p.unitFloor || '',
+      flatCondition: p.flatCondition || 'Intake',
       landArea: p.landArea || p.apartmentSize || '5 Katha',
       roadWidth: p.roadWidth || '25 Feet Wide Road',
       facing: p.facing || 'South-East Facing',
@@ -516,7 +530,14 @@ export default function AdminProjects() {
             className="px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider text-white bg-primary-700 hover:bg-primary-800 transition shadow flex items-center gap-2"
           >
             <Plus className="w-4 h-4 text-gold" />
-            <span>Add Apartment Project</span>
+            <span>Add Land Share / Tower</span>
+          </button>
+          <button
+            onClick={() => openAddModal('ready')}
+            className="px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider text-primary-900 bg-emerald-100 hover:bg-emerald-200 border border-emerald-200 transition shadow-sm flex items-center gap-2"
+          >
+            <Building2 className="w-4 h-4 text-primary-700" />
+            <span>Add Ready Flat</span>
           </button>
           <button
             onClick={() => openAddModal('land')}
@@ -594,7 +615,9 @@ export default function AdminProjects() {
                       <span className="text-slate-400 block text-[11px]">
                         {isLand
                           ? `${p.totalUnits || 1} Plot(s) • ${p.roadWidth || 'Freehold'}`
-                          : `${p.totalUnits} Units • ${p.floors}`}
+                          : p.category === 'Ready Flats'
+                            ? `${p.unitFloor || p.floors}${p.flatCondition ? ` • ${p.flatCondition}` : ''}`
+                            : `${p.totalUnits} Units • ${p.floors}`}
                       </span>
                     </td>
                     <td className="p-4">
@@ -607,6 +630,15 @@ export default function AdminProjects() {
                             {Number(p.landSharePrice) > 0
                               ? `Booking: ${formatBDT(p.landSharePrice)}`
                               : (p.landCategory || 'Total Land Price')}
+                          </span>
+                        </>
+                      ) : p.category === 'Ready Flats' ? (
+                        <>
+                          <span className="font-extrabold text-primary-700 block">
+                            {formatBDT(p.estimatedTotalCost || p.landSharePrice)}
+                          </span>
+                          <span className="text-[10px] text-slate-400">
+                            {p.flatCondition || 'Ready Flat'}
                           </span>
                         </>
                       ) : (
@@ -842,7 +874,16 @@ export default function AdminProjects() {
                       <label className="block font-bold text-slate-700 mb-1">Category</label>
                       <select
                         value={formData.category}
-                        onChange={e => setFormData({ ...formData, category: e.target.value })}
+                        onChange={e => {
+                          const cat = e.target.value;
+                          let nextStatus = formData.status;
+                          if (cat === 'Ready Flats') nextStatus = 'Ready';
+                          else if (cat === 'Upcoming Projects') nextStatus = 'Upcoming';
+                          else if (cat === 'Land Share Flats' && (nextStatus === 'Ready' || nextStatus === 'Upcoming')) {
+                            nextStatus = 'Ongoing';
+                          }
+                          setFormData({ ...formData, category: cat, status: nextStatus });
+                        }}
                         className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-primary-600"
                       >
                         {formData.projectType === 'land' ? (
@@ -924,6 +965,37 @@ export default function AdminProjects() {
                         placeholder="লোকেশন (বাংলায়)..."
                       />
                     </div>
+                  </div>
+
+                  {/* GOOGLE MAPS LOCATION (ALL PROJECT CATEGORIES) */}
+                  <div>
+                    <label className="block font-bold text-slate-700 mb-1 flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-primary-700" />
+                      <span>Google Location Link (Google Maps URL)</span>
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="url"
+                        value={formData.googleMapUrl || ''}
+                        onChange={e => setFormData({ ...formData, googleMapUrl: e.target.value })}
+                        className="flex-1 px-3 py-2 rounded-xl border border-slate-200 font-mono text-[11px] focus:outline-none focus:border-primary-600"
+                        placeholder="https://maps.app.goo.gl/... or https://www.google.com/maps/place/..."
+                      />
+                      {formData.googleMapUrl && (
+                        <a
+                          href={formData.googleMapUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-3 py-2 rounded-xl bg-emerald-50 text-primary-800 border border-emerald-200 font-bold hover:bg-emerald-100 transition flex items-center gap-1 shrink-0"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          <span>Test Map</span>
+                        </a>
+                      )}
+                    </div>
+                    <p className="text-[10px] text-slate-400 mt-1">
+                      Open Google Maps, click Share → Copy link, and paste it here so buyers can open exact GPS directions.
+                    </p>
                   </div>
 
                   {formData.projectType === 'land' ? (
@@ -1071,6 +1143,47 @@ export default function AdminProjects() {
                     </>
                   ) : (
                     <>
+                      {/* READY FLAT SPECIFIC OPTIONS */}
+                      {formData.category === 'Ready Flats' && (
+                        <div className="p-4 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-3">
+                          <h4 className="font-bold text-emerald-950 flex items-center gap-2">
+                            <CheckCircle2 className="w-4 h-4 text-primary-700" />
+                            <span>Ready Flat Specific Details (Floor & Condition Type)</span>
+                          </h4>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                              <label className="block font-bold text-slate-700 mb-1">
+                                Flat Floor (কোন তলা) *
+                              </label>
+                              <input
+                                type="text"
+                                value={formData.unitFloor || ''}
+                                onChange={e => setFormData({ ...formData, unitFloor: e.target.value })}
+                                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-primary-600"
+                                placeholder="e.g. 4th Floor / 6th Floor (South)"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block font-bold text-slate-700 mb-1">
+                                Flat Type / Condition (ফ্ল্যাটের ধরন) *
+                              </label>
+                              <select
+                                value={formData.flatCondition || 'Intake'}
+                                onChange={e => setFormData({ ...formData, flatCondition: e.target.value })}
+                                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-primary-600 font-medium"
+                              >
+                                {FLAT_CONDITIONS.map(opt => (
+                                  <option key={opt.value} value={opt.value}>
+                                    {opt.labelAdmin}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+
                       {/* APARTMENT-SPECIFIC FIELDS */}
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                         <div>
@@ -1085,7 +1198,9 @@ export default function AdminProjects() {
                         </div>
 
                         <div>
-                          <label className="block font-bold text-slate-700 mb-1">Floors</label>
+                          <label className="block font-bold text-slate-700 mb-1">
+                            {formData.category === 'Ready Flats' ? 'Building Height' : 'Floors'}
+                          </label>
                           <input
                             type="text"
                             value={formData.floors}
@@ -1096,7 +1211,9 @@ export default function AdminProjects() {
                         </div>
 
                         <div>
-                          <label className="block font-bold text-slate-700 mb-1">Total Units</label>
+                          <label className="block font-bold text-slate-700 mb-1">
+                            {formData.category === 'Ready Flats' ? 'Available Units' : 'Total Units'}
+                          </label>
                           <input
                             type="number"
                             value={formData.totalUnits}
@@ -1110,38 +1227,78 @@ export default function AdminProjects() {
                       <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
                         <h4 className="font-bold text-slate-800 flex items-center gap-2">
                           <DollarSign className="w-4 h-4 text-primary-700" />
-                          <span>Transparent Cost & Pricing Breakdown (BDT)</span>
+                          <span>
+                            {formData.category === 'Ready Flats'
+                              ? 'Ready Flat Pricing Breakdown (BDT)'
+                              : 'Transparent Cost & Pricing Breakdown (BDT)'}
+                          </span>
                         </h4>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                          <div>
-                            <label className="block font-semibold text-slate-600 mb-1">Land Share Price</label>
-                            <input
-                              type="number"
-                              value={formData.landSharePrice}
-                              onChange={e => setFormData({ ...formData, landSharePrice: e.target.value })}
-                              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-primary-600"
-                            />
-                          </div>
+                          {formData.category === 'Ready Flats' ? (
+                            <>
+                              <div>
+                                <label className="block font-semibold text-slate-700 mb-1">Total Flat Price (BDT) *</label>
+                                <input
+                                  type="number"
+                                  value={formData.estimatedTotalCost}
+                                  onChange={e => setFormData({ ...formData, estimatedTotalCost: e.target.value })}
+                                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-primary-600"
+                                />
+                              </div>
 
-                          <div>
-                            <label className="block font-semibold text-slate-600 mb-1">Est. Construction Cost</label>
-                            <input
-                              type="number"
-                              value={formData.estimatedConstructionCost}
-                              onChange={e => setFormData({ ...formData, estimatedConstructionCost: e.target.value })}
-                              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-primary-600"
-                            />
-                          </div>
+                              <div>
+                                <label className="block font-semibold text-slate-600 mb-1">Booking Money (Optional)</label>
+                                <input
+                                  type="number"
+                                  value={formData.landSharePrice}
+                                  onChange={e => setFormData({ ...formData, landSharePrice: e.target.value })}
+                                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-primary-600"
+                                />
+                              </div>
 
-                          <div>
-                            <label className="block font-semibold text-slate-600 mb-1">Est. Total Cost</label>
-                            <input
-                              type="number"
-                              value={formData.estimatedTotalCost}
-                              onChange={e => setFormData({ ...formData, estimatedTotalCost: e.target.value })}
-                              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-primary-600"
-                            />
-                          </div>
+                              <div>
+                                <label className="block font-semibold text-slate-600 mb-1">Parking / Utility (Optional)</label>
+                                <input
+                                  type="number"
+                                  value={formData.estimatedConstructionCost}
+                                  onChange={e => setFormData({ ...formData, estimatedConstructionCost: e.target.value })}
+                                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-primary-600"
+                                />
+                              </div>
+                            </>
+                          ) : (
+                            <>
+                              <div>
+                                <label className="block font-semibold text-slate-600 mb-1">Land Share Price</label>
+                                <input
+                                  type="number"
+                                  value={formData.landSharePrice}
+                                  onChange={e => setFormData({ ...formData, landSharePrice: e.target.value })}
+                                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-primary-600"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="block font-semibold text-slate-600 mb-1">Est. Construction Cost</label>
+                                <input
+                                  type="number"
+                                  value={formData.estimatedConstructionCost}
+                                  onChange={e => setFormData({ ...formData, estimatedConstructionCost: e.target.value })}
+                                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-primary-600"
+                                />
+                              </div>
+
+                              <div>
+                                <label className="block font-semibold text-slate-600 mb-1">Est. Total Cost</label>
+                                <input
+                                  type="number"
+                                  value={formData.estimatedTotalCost}
+                                  onChange={e => setFormData({ ...formData, estimatedTotalCost: e.target.value })}
+                                  className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-primary-600"
+                                />
+                              </div>
+                            </>
+                          )}
                         </div>
                       </div>
 

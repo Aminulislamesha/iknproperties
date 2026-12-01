@@ -89,3 +89,53 @@ export function getDynamicBudgetOptions(projects, lang = 'en') {
     })
     .filter(Boolean);
 }
+
+export const FLAT_CONDITIONS = [
+  {
+    value: 'Intake',
+    labelAdmin: 'Intake (Brand New / ইনটেক)',
+    labelEn: 'Intake (Brand New)',
+    labelBn: 'ইনটেক (নতুন)'
+  },
+  {
+    value: 'স্বল্প ব্যবহৃত',
+    labelAdmin: 'স্বল্প ব্যবহৃত (Slightly Used)',
+    labelEn: 'Slightly Used (স্বল্প ব্যবহৃত)',
+    labelBn: 'স্বল্প ব্যবহৃত'
+  },
+  {
+    value: 'ব্যবহৃত',
+    labelAdmin: 'ব্যবহৃত (Used)',
+    labelEn: 'Used (ব্যবহৃত)',
+    labelBn: 'ব্যবহৃত'
+  },
+  {
+    value: 'পুরানো',
+    labelAdmin: 'পুরানো (Old)',
+    labelEn: 'Old / Pre-Owned (পুরানো)',
+    labelBn: 'পুরানো'
+  }
+];
+
+export function formatFlatCondition(val, lang = 'en') {
+  if (!val) return '';
+  const found = FLAT_CONDITIONS.find(c => c.value === val);
+  if (!found) return val;
+  return lang === 'bn' ? found.labelBn : found.labelEn;
+}
+
+export function getGoogleMapEmbedUrl(googleMapUrl, fallbackLocation) {
+  const url = (googleMapUrl || '').trim();
+  if (url.includes('/maps/embed')) {
+    return url;
+  }
+  const coordMatch = url.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+  if (coordMatch) {
+    return `https://maps.google.com/maps?q=${coordMatch[1]},${coordMatch[2]}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
+  }
+  if (fallbackLocation) {
+    return `https://maps.google.com/maps?q=${encodeURIComponent(fallbackLocation)}&t=&z=15&ie=UTF8&iwloc=&output=embed`;
+  }
+  return '';
+}
+

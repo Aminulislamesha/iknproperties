@@ -113,7 +113,7 @@ export default function HomePage() {
 
             {/* Category Filter Tabs */}
             <div className="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0">
-              {['All', 'Land Share Flats', 'Land Projects', 'Ongoing'].map((tab) => (
+              {['All', 'Land Share Flats', 'Ready Flats', 'Land Projects', 'Upcoming Projects'].map((tab) => (
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}

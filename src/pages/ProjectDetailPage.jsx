@@ -3,11 +3,12 @@ import { useParams, Link } from 'react-router-dom';
 import {
   MapPin, Bed, Bath, Compass, CheckCircle2, ShieldCheck, Phone, Download,
   Send, Share2, Maximize2, X, ChevronLeft, ChevronRight, Navigation,
-  Award, Layers, ArrowRight
+  Award, Layers, ArrowRight, ExternalLink
 } from 'lucide-react';
 import SEOHead from '../components/SEOHead';
 import { isLandProject } from '../components/ProjectCard';
 import { useApp } from '../context/AppContext';
+import { formatFlatCondition, getGoogleMapEmbedUrl } from '../utils/projectFilters';
 
 export default function ProjectDetailPage() {
   const { slug } = useParams();
@@ -125,6 +126,10 @@ export default function ProjectDetailPage() {
   const otherProjects = allProjects.filter(p => p.slug !== project.slug);
   const isBaddaLocation = (project.location || '').toLowerCase().includes('badda');
   const displayArea = isLand ? (project.landArea || project.apartmentSize) : project.apartmentSize;
+  const isReadyFlat = !isLand && project.category === 'Ready Flats';
+  const embedMapUrl = project.googleMapUrl
+    ? getGoogleMapEmbedUrl(project.googleMapUrl, project.location)
+    : '';
 
   return (
     <div className="bg-slate-50 min-h-screen py-10">
@@ -167,17 +172,38 @@ export default function ProjectDetailPage() {
                 <ShieldCheck className="w-3.5 h-3.5 text-amber-700" />
                 {isLand
                   ? (project.landCategory ? `${project.landCategory} • Verified Deed` : 'Verified Sub-Kabla & Mutation')
-                  : 'RAJUK G+9 Approved'}
+                  : isReadyFlat && project.flatCondition
+                    ? formatFlatCondition(project.flatCondition, lang)
+                    : 'RAJUK G+9 Approved'}
               </span>
+              {isReadyFlat && project.unitFloor && (
+                <span className="px-3 py-1 rounded-md text-xs font-bold bg-slate-200 text-slate-800">
+                  {project.unitFloor}
+                </span>
+              )}
             </div>
 
             <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
               {lang === 'bn' ? project.titleBn || project.title : project.title}
             </h1>
 
-            <div className="flex items-center gap-2 text-sm text-slate-500 mt-1">
-              <MapPin className="w-4 h-4 text-primary-600" />
-              <span>{lang === 'bn' ? project.locationBn || project.location : project.location}</span>
+            <div className="flex flex-wrap items-center gap-3 text-sm text-slate-500 mt-1">
+              <div className="flex items-center gap-1.5">
+                <MapPin className="w-4 h-4 text-primary-600" />
+                <span>{lang === 'bn' ? project.locationBn || project.location : project.location}</span>
+              </div>
+              {project.googleMapUrl && (
+                <a
+                  href={project.googleMapUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 text-primary-800 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold transition"
+                >
+                  <MapPin className="w-3.5 h-3.5 text-primary-700" />
+                  <span>{lang === 'bn' ? 'গুগল ম্যাপে দেখুন' : 'Open Google Map'}</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
             </div>
           </div>
 
@@ -321,12 +347,22 @@ export default function ProjectDetailPage() {
                     <span className="text-base font-extrabold text-slate-900">{project.totalUnits} Units</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 font-semibold block mb-1">Floors</span>
-                    <span className="text-base font-extrabold text-slate-900">{project.floors}</span>
+                    <span className="text-slate-400 font-semibold block mb-1">
+                      {isReadyFlat ? 'Flat Floor' : 'Floors'}
+                    </span>
+                    <span className="text-base font-extrabold text-slate-900">
+                      {isReadyFlat && project.unitFloor ? project.unitFloor : project.floors}
+                    </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 font-semibold block mb-1">Timeline</span>
-                    <span className="text-base font-extrabold text-slate-900">{project.constructionPeriod}</span>
+                    <span className="text-slate-400 font-semibold block mb-1">
+                      {isReadyFlat ? 'Flat Condition / Type' : 'Timeline'}
+                    </span>
+                    <span className="text-base font-extrabold text-slate-900">
+                      {isReadyFlat && project.flatCondition
+                        ? formatFlatCondition(project.flatCondition, lang)
+                        : project.constructionPeriod}
+                    </span>
                   </div>
                   <div>
                     <span className="text-slate-400 font-semibold block mb-1">Bedrooms</span>
@@ -423,10 +459,24 @@ export default function ProjectDetailPage() {
 
             {/* Neighborhood & Strategic Location */}
             <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-100 space-y-4">
-              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-                <Navigation className="w-5 h-5 text-primary-600" />
-                <span>{lang === 'bn' ? 'কমিউনিটি ও যাতায়াত সুবিধা' : 'Location & Connectivity'}</span>
-              </h2>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                  <Navigation className="w-5 h-5 text-primary-600" />
+                  <span>{lang === 'bn' ? 'কমিউনিটি ও গুগল লোকেশন' : 'Location & Google Maps'}</span>
+                </h2>
+                {project.googleMapUrl && (
+                  <a
+                    href={project.googleMapUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-primary-700 hover:bg-primary-800 text-white text-xs font-bold transition shadow-sm"
+                  >
+                    <MapPin className="w-3.5 h-3.5 text-gold" />
+                    <span>{lang === 'bn' ? 'গুগল ম্যাপে দিকনির্দেশনা' : 'Open in Google Maps'}</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                )}
+              </div>
               {isBaddaLocation ? (
                 <>
                   <p className="text-xs text-slate-500">
@@ -453,8 +503,21 @@ export default function ProjectDetailPage() {
                 </>
               ) : (
                 <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                  Strategically situated at <strong>{lang === 'bn' ? project.locationBn || project.location : project.location}</strong>, offering smooth road connectivity, essential utilities, and high long-term investment appreciation. Contact our team for a guided site visit and exact GPS coordinates.
+                  Strategically situated at <strong>{lang === 'bn' ? project.locationBn || project.location : project.location}</strong>, offering smooth road connectivity, essential utilities, and high long-term investment appreciation.
                 </p>
+              )}
+
+              {embedMapUrl && (
+                <div className="rounded-2xl overflow-hidden border border-slate-200 h-64 bg-slate-100 mt-2">
+                  <iframe
+                    title={`${project.title} Google Map`}
+                    src={embedMapUrl}
+                    className="w-full h-full border-0"
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                    allowFullScreen
+                  ></iframe>
+                </div>
               )}
             </div>
 
@@ -524,6 +587,56 @@ export default function ProjectDetailPage() {
                     <div className="border-t border-slate-200 pt-2 flex justify-between text-slate-600">
                       <span>Handover / Deed:</span>
                       <span className="font-bold text-slate-800">{project.constructionPeriod || 'Immediate Registry'}</span>
+                    </div>
+                  </div>
+                </>
+              ) : isReadyFlat ? (
+                <>
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                      {lang === 'bn' ? 'ফ্ল্যাটের মূল্য' : 'Total Ready Flat Price'}
+                    </span>
+                    <div className="text-3xl font-extrabold text-primary-800">
+                      {formatBDT(project.estimatedTotalCost || project.landSharePrice)}
+                    </div>
+                    <div className="text-xs text-slate-500 mt-1">
+                      {lang === 'bn'
+                        ? 'রেডি ফ্ল্যাট — দ্রুত হস্তান্তর ও রেজিস্ট্রেশন যোগ্য'
+                        : 'Ready for inspection & immediate deed registration'}
+                    </div>
+                  </div>
+
+                  {/* Ready flat breakdown pill */}
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2 text-xs">
+                    {project.unitFloor && (
+                      <div className="flex justify-between text-slate-600">
+                        <span>Flat Floor:</span>
+                        <span className="font-bold text-slate-800">{project.unitFloor}</span>
+                      </div>
+                    )}
+                    {project.flatCondition && (
+                      <div className="flex justify-between text-slate-600">
+                        <span>Flat Type:</span>
+                        <span className="font-bold text-primary-700">
+                          {formatFlatCondition(project.flatCondition, lang)}
+                        </span>
+                      </div>
+                    )}
+                    {Number(project.landSharePrice) > 0 && (
+                      <div className="flex justify-between text-slate-600">
+                        <span>Booking Money:</span>
+                        <span className="font-bold text-slate-800">{formatBDT(project.landSharePrice)}</span>
+                      </div>
+                    )}
+                    {Number(project.estimatedConstructionCost) > 0 && (
+                      <div className="flex justify-between text-slate-600">
+                        <span>Parking / Utility:</span>
+                        <span className="font-bold text-slate-800">{formatBDT(project.estimatedConstructionCost)}</span>
+                      </div>
+                    )}
+                    <div className="border-t border-slate-200 pt-2 flex justify-between text-slate-600">
+                      <span>Handover:</span>
+                      <span className="font-bold text-slate-800">{project.constructionPeriod || 'Immediate Handover'}</span>
                     </div>
                   </div>
                 </>
@@ -654,7 +767,9 @@ export default function ProjectDetailPage() {
                     <span className="text-xs font-extrabold text-primary-800 block">
                       {isLandProject(op)
                         ? `Total Price: ${formatBDT(op.estimatedTotalCost)}`
-                        : `Land Share: ${formatBDT(op.landSharePrice)}`}
+                        : op.category === 'Ready Flats'
+                          ? `Flat Price: ${formatBDT(op.estimatedTotalCost || op.landSharePrice)}`
+                          : `Land Share: ${formatBDT(op.landSharePrice)}`}
                     </span>
                   </div>
                 </Link>
