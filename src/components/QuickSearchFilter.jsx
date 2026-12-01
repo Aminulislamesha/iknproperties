@@ -40,6 +40,7 @@ export default function QuickSearchFilter() {
             >
               <option value="All">{lang === 'bn' ? 'সকল প্রকল্প (All)' : 'All Categories'}</option>
               <option value="Land Share Flats">Land Share Flats (জমি শেয়ার)</option>
+              <option value="Land Projects">Land Projects / Plots (জমি ও প্লট)</option>
               <option value="Ready Flats">Ready Flats (রেডি ফ্ল্যাট)</option>
               <option value="Upcoming Projects">Upcoming (আসন্ন প্রকল্প)</option>
             </select>

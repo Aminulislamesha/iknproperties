@@ -19,10 +19,12 @@ import {
   DollarSign,
   CheckCircle2,
   ExternalLink,
-  Eye
+  Eye,
+  Compass
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
+import { isLandProject } from '../components/ProjectCard';
 
 export default function AdminProjects() {
   const { token } = useAuth();
@@ -46,6 +48,7 @@ export default function AdminProjects() {
   const galleryInputRef = useRef(null);
 
   const [formData, setFormData] = useState({
+    projectType: 'apartment',
     title: '',
     titleBn: '',
     category: 'Land Share Flats',
@@ -53,6 +56,11 @@ export default function AdminProjects() {
     location: '',
     locationBn: '',
     apartmentSize: '1,250 SFT',
+    landArea: '5 Katha',
+    plotNumber: '',
+    roadWidth: '25 Feet Wide Road',
+    facing: 'South-East Facing',
+    landCategory: 'Residential Plot',
     totalUnits: 63,
     floors: 'G+9',
     landSharePrice: 1800000,
@@ -93,44 +101,97 @@ export default function AdminProjects() {
     loadProjects();
   }, []);
 
-  const openAddModal = () => {
+  const openAddModal = (type = 'apartment') => {
     setEditingId(null);
-    setFormData({
-      title: '',
-      titleBn: '',
-      category: 'Land Share Flats',
-      status: 'Ongoing',
-      location: 'Eastern Road, North Badda, Dhaka',
-      locationBn: 'ইস্টার্ন রোড, উত্তর বাড্ডা, ঢাকা',
-      apartmentSize: '1,250 SFT',
-      totalUnits: 63,
-      floors: 'G+9',
-      landSharePrice: 1800000,
-      estimatedConstructionCost: 2500000,
-      estimatedTotalCost: 4300000,
-      constructionPeriod: '30 Months',
-      bedrooms: 3,
-      bathrooms: 3,
-      balconies: 2,
-      lifts: 2,
-      pilingStatus: 'Piling in Progress',
-      progressPercentage: 40,
-      rajukApproval: 'Approved for G+9 Residential Building',
-      legalStatus: 'Land Registration Completed',
-      soilTest: 'Completed',
-      description: '',
-      descriptionBn: '',
-      thumbnail: '',
-      images: [],
-      floorPlans: [
-        {
-          name: 'Typical Floor Plan (1,250 SFT)',
-          specs: '3 Bed, 3 Bath, 2 Balcony, Drawing, Dining, Kitchen',
-          image: ''
-        }
-      ],
-      amenities: '2 Modern Lifts, 24/7 Security CCTV, Generator Backup, Substation'
-    });
+    const isLand = type === 'land';
+    setFormData(
+      isLand
+        ? {
+            projectType: 'land',
+            title: '',
+            titleBn: '',
+            category: 'Land Projects',
+            status: 'Available',
+            location: 'Purbachal / Ashulia / Dhaka',
+            locationBn: 'পূর্বাচল / আশুলিয়া / ঢাকা',
+            apartmentSize: '5 Katha',
+            landArea: '5 Katha',
+            plotNumber: 'Plot 12, Block B',
+            roadWidth: '25 Feet Wide Road',
+            facing: 'South-East Facing',
+            landCategory: 'Residential Plot',
+            totalUnits: 1,
+            floors: 'Plot',
+            landSharePrice: 0,
+            estimatedConstructionCost: 0,
+            estimatedTotalCost: 8500000,
+            constructionPeriod: 'Immediate Registry',
+            bedrooms: 0,
+            bathrooms: 0,
+            balconies: 0,
+            lifts: 0,
+            pilingStatus: 'Demarcated & Boundary Ready',
+            progressPercentage: 100,
+            rajukApproval: 'RAJUK / Pourashava Approved Zoning',
+            legalStatus: 'CS/SA/RS/BS & Mutation 100% Verified',
+            soilTest: 'High & Flood-Free Land',
+            description: '',
+            descriptionBn: '',
+            thumbnail: '',
+            images: [],
+            floorPlans: [
+              {
+                name: 'Plot Layout & Mouza Map',
+                specs: '5 Katha | 25ft Front Road | Sub-Kabla Ready',
+                image: ''
+              }
+            ],
+            amenities:
+              '25ft Paved Road, Electricity & Gas Ready, Boundary Wall, 100% Flood-Free High Land, Immediate Sub-Kabla Registry'
+          }
+        : {
+            projectType: 'apartment',
+            title: '',
+            titleBn: '',
+            category: 'Land Share Flats',
+            status: 'Ongoing',
+            location: 'Eastern Road, North Badda, Dhaka',
+            locationBn: 'ইস্টার্ন রোড, উত্তর বাড্ডা, ঢাকা',
+            apartmentSize: '1,250 SFT',
+            landArea: '5 Katha',
+            plotNumber: '',
+            roadWidth: '25 Feet Wide Road',
+            facing: 'South Facing',
+            landCategory: 'Residential Plot',
+            totalUnits: 63,
+            floors: 'G+9',
+            landSharePrice: 1800000,
+            estimatedConstructionCost: 2500000,
+            estimatedTotalCost: 4300000,
+            constructionPeriod: '30 Months',
+            bedrooms: 3,
+            bathrooms: 3,
+            balconies: 2,
+            lifts: 2,
+            pilingStatus: 'Piling in Progress',
+            progressPercentage: 40,
+            rajukApproval: 'Approved for G+9 Residential Building',
+            legalStatus: 'Land Registration Completed',
+            soilTest: 'Completed',
+            description: '',
+            descriptionBn: '',
+            thumbnail: '',
+            images: [],
+            floorPlans: [
+              {
+                name: 'Typical Floor Plan (1,250 SFT)',
+                specs: '3 Bed, 3 Bath, 2 Balcony, Drawing, Dining, Kitchen',
+                image: ''
+              }
+            ],
+            amenities: '2 Modern Lifts, 24/7 Security CCTV, Generator Backup, Substation'
+          }
+    );
     setActiveTab('info');
     setModalOpen(true);
   };
@@ -140,15 +201,53 @@ export default function AdminProjects() {
     const projectImages = Array.isArray(p.images) && p.images.length > 0
       ? [...p.images]
       : (p.thumbnail ? [p.thumbnail] : []);
+    const detectedType = isLandProject(p) ? 'land' : 'apartment';
 
     setFormData({
       ...p,
+      projectType: detectedType,
+      landArea: p.landArea || p.apartmentSize || '5 Katha',
+      roadWidth: p.roadWidth || '25 Feet Wide Road',
+      facing: p.facing || 'South-East Facing',
+      landCategory: p.landCategory || 'Residential Plot',
+      plotNumber: p.plotNumber || '',
       images: projectImages,
       floorPlans: Array.isArray(p.floorPlans) ? JSON.parse(JSON.stringify(p.floorPlans)) : [],
       amenities: Array.isArray(p.amenities) ? p.amenities.join(', ') : p.amenities || ''
     });
-    setActiveTab('media'); // Open directly into Media tab for quick visual editing!
+    setActiveTab('info');
     setModalOpen(true);
+  };
+
+  const handleProjectTypeChange = (nextType) => {
+    setFormData(prev => {
+      if (nextType === prev.projectType) return prev;
+      if (nextType === 'land') {
+        return {
+          ...prev,
+          projectType: 'land',
+          category: ['Land Projects', 'Residential Plot', 'Commercial Land', 'Industrial / Agro Land'].includes(prev.category)
+            ? prev.category
+            : 'Land Projects',
+          status: ['Available', 'Ongoing', 'Upcoming', 'Ready', 'Sold Out'].includes(prev.status)
+            ? prev.status
+            : 'Available',
+          landArea: prev.landArea || prev.apartmentSize || '5 Katha',
+          roadWidth: prev.roadWidth || '25 Feet Wide Road',
+          facing: prev.facing || 'South-East Facing',
+          landCategory: prev.landCategory || 'Residential Plot',
+          constructionPeriod: prev.constructionPeriod === '30 Months' ? 'Immediate Registry' : (prev.constructionPeriod || 'Immediate Registry')
+        };
+      }
+      return {
+        ...prev,
+        projectType: 'apartment',
+        category: ['Land Share Flats', 'Ready Flats', 'Upcoming Projects'].includes(prev.category)
+          ? prev.category
+          : 'Land Share Flats',
+        status: ['Ongoing', 'Upcoming', 'Ready'].includes(prev.status) ? prev.status : 'Ongoing'
+      };
+    });
   };
 
   // Upload helper
@@ -335,21 +434,25 @@ export default function AdminProjects() {
 
   const handleSave = async (e) => {
     e.preventDefault();
+    const isLand = formData.projectType === 'land';
     const payload = {
       ...formData,
+      projectType: isLand ? 'land' : 'apartment',
+      apartmentSize: isLand ? (formData.landArea || formData.apartmentSize) : formData.apartmentSize,
       images: Array.isArray(formData.images) ? formData.images.filter(Boolean) : [],
       floorPlans: Array.isArray(formData.floorPlans)
         ? formData.floorPlans.filter(fp => fp && (fp.name || fp.image))
         : [],
       amenities: formData.amenities ? formData.amenities.split(',').map(s => s.trim()) : [],
-      landSharePrice: Number(formData.landSharePrice),
-      estimatedConstructionCost: Number(formData.estimatedConstructionCost),
-      estimatedTotalCost: Number(formData.estimatedTotalCost),
-      bedrooms: Number(formData.bedrooms),
-      bathrooms: Number(formData.bathrooms),
-      balconies: Number(formData.balconies),
-      totalUnits: Number(formData.totalUnits),
-      progressPercentage: Number(formData.progressPercentage)
+      landSharePrice: Number(formData.landSharePrice) || 0,
+      estimatedConstructionCost: Number(formData.estimatedConstructionCost) || 0,
+      estimatedTotalCost: Number(formData.estimatedTotalCost) || 0,
+      bedrooms: isLand ? 0 : (Number(formData.bedrooms) || 0),
+      bathrooms: isLand ? 0 : (Number(formData.bathrooms) || 0),
+      balconies: isLand ? 0 : (Number(formData.balconies) || 0),
+      lifts: isLand ? 0 : (Number(formData.lifts) || 0),
+      totalUnits: Number(formData.totalUnits) || 1,
+      progressPercentage: Number(formData.progressPercentage) || 0
     };
 
     try {
@@ -407,13 +510,22 @@ export default function AdminProjects() {
           </p>
         </div>
 
-        <button
-          onClick={openAddModal}
-          className="px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider text-white bg-primary-700 hover:bg-primary-800 transition shadow flex items-center gap-2"
-        >
-          <Plus className="w-4 h-4 text-gold" />
-          <span>Add New Project</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            onClick={() => openAddModal('apartment')}
+            className="px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider text-white bg-primary-700 hover:bg-primary-800 transition shadow flex items-center gap-2"
+          >
+            <Plus className="w-4 h-4 text-gold" />
+            <span>Add Apartment Project</span>
+          </button>
+          <button
+            onClick={() => openAddModal('land')}
+            className="px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider text-slate-900 bg-gold hover:bg-gold-400 transition shadow flex items-center gap-2"
+          >
+            <Compass className="w-4 h-4 text-primary-900" />
+            <span>Add Land / Plot Project</span>
+          </button>
+        </div>
       </div>
 
       {/* Projects Table */}
@@ -430,16 +542,18 @@ export default function AdminProjects() {
               <thead className="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px] border-b border-slate-100">
                 <tr>
                   <th className="p-4">Project</th>
-                  <th className="p-4">Category & Status</th>
-                  <th className="p-4">Size & Units</th>
-                  <th className="p-4">Land Share Price</th>
+                  <th className="p-4">Type & Status</th>
+                  <th className="p-4">Area / Units</th>
+                  <th className="p-4">Pricing</th>
                   <th className="p-4">Gallery Images</th>
                   <th className="p-4">Progress</th>
                   <th className="p-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {projects.map((p) => (
+                {projects.map((p) => {
+                  const isLand = isLandProject(p);
+                  return (
                   <tr key={p.id} className="hover:bg-slate-50/70 transition">
                     <td className="p-4">
                       <div className="flex items-center gap-3">
@@ -461,24 +575,50 @@ export default function AdminProjects() {
                       </div>
                     </td>
                     <td className="p-4">
+                      <div className="flex items-center gap-1.5 mb-1">
+                        <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                          isLand ? 'bg-amber-100 text-amber-800' : 'bg-primary-50 text-primary-800'
+                        }`}>
+                          {isLand ? 'Land / Plot' : 'Apartment'}
+                        </span>
+                      </div>
                       <span className="font-semibold text-slate-700 block">{p.category}</span>
                       <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 mt-1">
                         {p.status}
                       </span>
                     </td>
                     <td className="p-4">
-                      <span className="font-bold text-slate-800">{p.apartmentSize}</span>
+                      <span className="font-bold text-slate-800">
+                        {isLand ? (p.landArea || p.apartmentSize) : p.apartmentSize}
+                      </span>
                       <span className="text-slate-400 block text-[11px]">
-                        {p.totalUnits} Units • {p.floors}
+                        {isLand
+                          ? `${p.totalUnits || 1} Plot(s) • ${p.roadWidth || 'Freehold'}`
+                          : `${p.totalUnits} Units • ${p.floors}`}
                       </span>
                     </td>
                     <td className="p-4">
-                      <span className="font-extrabold text-primary-700 block">
-                        {formatBDT(p.landSharePrice)}
-                      </span>
-                      <span className="text-[10px] text-slate-400">
-                        Total ~ {formatBDT(p.estimatedTotalCost)}
-                      </span>
+                      {isLand ? (
+                        <>
+                          <span className="font-extrabold text-primary-700 block">
+                            {formatBDT(p.estimatedTotalCost)}
+                          </span>
+                          <span className="text-[10px] text-slate-400">
+                            {Number(p.landSharePrice) > 0
+                              ? `Booking: ${formatBDT(p.landSharePrice)}`
+                              : (p.landCategory || 'Total Land Price')}
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <span className="font-extrabold text-primary-700 block">
+                            {formatBDT(p.landSharePrice)}
+                          </span>
+                          <span className="text-[10px] text-slate-400">
+                            Total ~ {formatBDT(p.estimatedTotalCost)}
+                          </span>
+                        </>
+                      )}
                     </td>
                     <td className="p-4">
                       <div className="flex items-center gap-1.5">
@@ -488,7 +628,7 @@ export default function AdminProjects() {
                         </span>
                       </div>
                       <span className="text-[10px] text-slate-400 block mt-0.5">
-                        {p.floorPlans?.length || 0} floor plans
+                        {p.floorPlans?.length || 0} {isLand ? 'plot maps' : 'floor plans'}
                       </span>
                     </td>
                     <td className="p-4">
@@ -533,7 +673,8 @@ export default function AdminProjects() {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -613,16 +754,74 @@ export default function AdminProjects() {
               {/* TAB 1: BASIC INFO & PRICING */}
               {activeTab === 'info' && (
                 <div className="space-y-4">
+                  {/* Property Type Switcher */}
+                  <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2">
+                    <label className="block font-extrabold text-slate-800 text-[11px] uppercase tracking-wider">
+                      Property / Project Type *
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => handleProjectTypeChange('apartment')}
+                        className={`p-3 rounded-xl border text-left transition flex items-center gap-3 ${
+                          formData.projectType !== 'land'
+                            ? 'border-primary-700 bg-white ring-2 ring-primary-600/20 shadow-sm'
+                            : 'border-slate-200 bg-slate-100/60 hover:bg-white text-slate-500'
+                        }`}
+                      >
+                        <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                          formData.projectType !== 'land' ? 'bg-primary-700 text-gold' : 'bg-slate-200 text-slate-500'
+                        }`}>
+                          <Building2 className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <span className="font-bold text-slate-900 block text-xs">
+                            Residential / Apartment Project
+                          </span>
+                          <span className="text-[10px] text-slate-500">
+                            G+9 Towers, Land Share Flats, Ready Apartments
+                          </span>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleProjectTypeChange('land')}
+                        className={`p-3 rounded-xl border text-left transition flex items-center gap-3 ${
+                          formData.projectType === 'land'
+                            ? 'border-amber-600 bg-white ring-2 ring-amber-500/25 shadow-sm'
+                            : 'border-slate-200 bg-slate-100/60 hover:bg-white text-slate-500'
+                        }`}
+                      >
+                        <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                          formData.projectType === 'land' ? 'bg-gold text-slate-900' : 'bg-slate-200 text-slate-500'
+                        }`}>
+                          <Compass className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <span className="font-bold text-slate-900 block text-xs">
+                            Land / Plot Project for Sale
+                          </span>
+                          <span className="text-[10px] text-slate-500">
+                            Residential Plots, Commercial Land, Investment Land
+                          </span>
+                        </div>
+                      </button>
+                    </div>
+                  </div>
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block font-bold text-slate-700 mb-1">Project Title *</label>
+                      <label className="block font-bold text-slate-700 mb-1">
+                        {formData.projectType === 'land' ? 'Land Project Title *' : 'Project Title *'}
+                      </label>
                       <input
                         type="text"
                         required
                         value={formData.title}
                         onChange={e => setFormData({ ...formData, title: e.target.value })}
                         className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
-                        placeholder="Rose Garden"
+                        placeholder={formData.projectType === 'land' ? 'Purbachal Green Valley Plot' : 'Rose Garden'}
                       />
                     </div>
 
@@ -633,7 +832,7 @@ export default function AdminProjects() {
                         value={formData.titleBn}
                         onChange={e => setFormData({ ...formData, titleBn: e.target.value })}
                         className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
-                        placeholder="রোজ গার্ডেন"
+                        placeholder={formData.projectType === 'land' ? 'পূর্বাচল গ্রীন ভ্যালি প্লট' : 'রোজ গার্ডেন'}
                       />
                     </div>
                   </div>
@@ -646,9 +845,20 @@ export default function AdminProjects() {
                         onChange={e => setFormData({ ...formData, category: e.target.value })}
                         className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-primary-600"
                       >
-                        <option value="Land Share Flats">Land Share Flats</option>
-                        <option value="Ready Flats">Ready Flats</option>
-                        <option value="Upcoming Projects">Upcoming Projects</option>
+                        {formData.projectType === 'land' ? (
+                          <>
+                            <option value="Land Projects">Land Projects</option>
+                            <option value="Residential Plot">Residential Plot</option>
+                            <option value="Commercial Land">Commercial Land</option>
+                            <option value="Industrial / Agro Land">Industrial / Agro Land</option>
+                          </>
+                        ) : (
+                          <>
+                            <option value="Land Share Flats">Land Share Flats</option>
+                            <option value="Ready Flats">Ready Flats</option>
+                            <option value="Upcoming Projects">Upcoming Projects</option>
+                          </>
+                        )}
                       </select>
                     </div>
 
@@ -659,14 +869,28 @@ export default function AdminProjects() {
                         onChange={e => setFormData({ ...formData, status: e.target.value })}
                         className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-primary-600"
                       >
-                        <option value="Ongoing">Ongoing</option>
-                        <option value="Upcoming">Upcoming</option>
-                        <option value="Ready">Ready</option>
+                        {formData.projectType === 'land' ? (
+                          <>
+                            <option value="Available">Available</option>
+                            <option value="Ongoing">Ongoing</option>
+                            <option value="Upcoming">Upcoming</option>
+                            <option value="Ready">Ready</option>
+                            <option value="Sold Out">Sold Out</option>
+                          </>
+                        ) : (
+                          <>
+                            <option value="Ongoing">Ongoing</option>
+                            <option value="Upcoming">Upcoming</option>
+                            <option value="Ready">Ready</option>
+                          </>
+                        )}
                       </select>
                     </div>
 
                     <div>
-                      <label className="block font-bold text-slate-700 mb-1">Progress (%)</label>
+                      <label className="block font-bold text-slate-700 mb-1">
+                        {formData.projectType === 'land' ? 'Site Readiness (%)' : 'Progress (%)'}
+                      </label>
                       <input
                         type="number"
                         min="0"
@@ -686,7 +910,7 @@ export default function AdminProjects() {
                         value={formData.location}
                         onChange={e => setFormData({ ...formData, location: e.target.value })}
                         className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
-                        placeholder="Eastern Road, North Badda, Dhaka-1212"
+                        placeholder={formData.projectType === 'land' ? 'Sector 18, Purbachal New Town, Dhaka' : 'Eastern Road, North Badda, Dhaka-1212'}
                       />
                     </div>
 
@@ -697,146 +921,294 @@ export default function AdminProjects() {
                         value={formData.locationBn}
                         onChange={e => setFormData({ ...formData, locationBn: e.target.value })}
                         className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
-                        placeholder="ইস্টার্ন রোড, উত্তর বাড্ডা, ঢাকা-১২১২"
+                        placeholder="লোকেশন (বাংলায়)..."
                       />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div>
-                      <label className="block font-bold text-slate-700 mb-1">Apartment Size</label>
-                      <input
-                        type="text"
-                        value={formData.apartmentSize}
-                        onChange={e => setFormData({ ...formData, apartmentSize: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
-                        placeholder="1,250 SFT"
-                      />
-                    </div>
+                  {formData.projectType === 'land' ? (
+                    <>
+                      {/* LAND-SPECIFIC DIMENSIONS */}
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Land Area / Size *</label>
+                          <input
+                            type="text"
+                            value={formData.landArea}
+                            onChange={e => setFormData({ ...formData, landArea: e.target.value, apartmentSize: e.target.value })}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
+                            placeholder="5 Katha / 10 Decimal"
+                          />
+                        </div>
 
-                    <div>
-                      <label className="block font-bold text-slate-700 mb-1">Floors</label>
-                      <input
-                        type="text"
-                        value={formData.floors}
-                        onChange={e => setFormData({ ...formData, floors: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
-                        placeholder="G+9"
-                      />
-                    </div>
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Plot / Block / Dag Info</label>
+                          <input
+                            type="text"
+                            value={formData.plotNumber}
+                            onChange={e => setFormData({ ...formData, plotNumber: e.target.value })}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
+                            placeholder="Plot 12, Block B"
+                          />
+                        </div>
 
-                    <div>
-                      <label className="block font-bold text-slate-700 mb-1">Total Units</label>
-                      <input
-                        type="number"
-                        value={formData.totalUnits}
-                        onChange={e => setFormData({ ...formData, totalUnits: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
-                        placeholder="63"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                    <h4 className="font-bold text-slate-800 flex items-center gap-2">
-                      <DollarSign className="w-4 h-4 text-primary-700" />
-                      <span>Transparent Cost & Pricing Breakdown (BDT)</span>
-                    </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                      <div>
-                        <label className="block font-semibold text-slate-600 mb-1">Land Share Price</label>
-                        <input
-                          type="number"
-                          value={formData.landSharePrice}
-                          onChange={e => setFormData({ ...formData, landSharePrice: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-primary-600"
-                        />
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Available Plots / Shares</label>
+                          <input
+                            type="number"
+                            min="1"
+                            value={formData.totalUnits}
+                            onChange={e => setFormData({ ...formData, totalUnits: e.target.value })}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
+                            placeholder="1"
+                          />
+                        </div>
                       </div>
 
-                      <div>
-                        <label className="block font-semibold text-slate-600 mb-1">Est. Construction Cost</label>
-                        <input
-                          type="number"
-                          value={formData.estimatedConstructionCost}
-                          onChange={e => setFormData({ ...formData, estimatedConstructionCost: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-primary-600"
-                        />
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Front Road Width</label>
+                          <input
+                            type="text"
+                            value={formData.roadWidth}
+                            onChange={e => setFormData({ ...formData, roadWidth: e.target.value })}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
+                            placeholder="25 Feet Wide Road"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Facing / Corner</label>
+                          <input
+                            type="text"
+                            value={formData.facing}
+                            onChange={e => setFormData({ ...formData, facing: e.target.value })}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
+                            placeholder="South-East Facing"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Land Zoning / Type</label>
+                          <input
+                            type="text"
+                            value={formData.landCategory}
+                            onChange={e => setFormData({ ...formData, landCategory: e.target.value })}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
+                            placeholder="Residential / Commercial"
+                          />
+                        </div>
                       </div>
 
-                      <div>
-                        <label className="block font-semibold text-slate-600 mb-1">Est. Total Cost</label>
-                        <input
-                          type="number"
-                          value={formData.estimatedTotalCost}
-                          onChange={e => setFormData({ ...formData, estimatedTotalCost: e.target.value })}
-                          className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-primary-600"
-                        />
+                      {/* LAND PRICING */}
+                      <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 space-y-3">
+                        <h4 className="font-bold text-slate-800 flex items-center gap-2">
+                          <DollarSign className="w-4 h-4 text-amber-700" />
+                          <span>Land Valuation & Payment Options (BDT)</span>
+                        </h4>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                          <div>
+                            <label className="block font-semibold text-slate-700 mb-1">Total Land Price (BDT) *</label>
+                            <input
+                              type="number"
+                              value={formData.estimatedTotalCost}
+                              onChange={e => setFormData({ ...formData, estimatedTotalCost: e.target.value })}
+                              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-primary-600"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block font-semibold text-slate-600 mb-1">
+                              Booking / Per Katha (Optional)
+                            </label>
+                            <input
+                              type="number"
+                              value={formData.landSharePrice}
+                              onChange={e => setFormData({ ...formData, landSharePrice: e.target.value })}
+                              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-primary-600"
+                            />
+                            <span className="text-[10px] text-slate-400">Set 0 for full cash sale</span>
+                          </div>
+
+                          <div>
+                            <label className="block font-semibold text-slate-600 mb-1">
+                              Development / Utility Charge
+                            </label>
+                            <input
+                              type="number"
+                              value={formData.estimatedConstructionCost}
+                              onChange={e => setFormData({ ...formData, estimatedConstructionCost: e.target.value })}
+                              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-primary-600"
+                            />
+                            <span className="text-[10px] text-slate-400">Set 0 if included</span>
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                    <div>
-                      <label className="block font-bold text-slate-700 mb-1">Bedrooms</label>
-                      <input
-                        type="number"
-                        value={formData.bedrooms}
-                        onChange={e => setFormData({ ...formData, bedrooms: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-bold text-slate-700 mb-1">Bathrooms</label>
-                      <input
-                        type="number"
-                        value={formData.bathrooms}
-                        onChange={e => setFormData({ ...formData, bathrooms: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-bold text-slate-700 mb-1">Balconies</label>
-                      <input
-                        type="number"
-                        value={formData.balconies}
-                        onChange={e => setFormData({ ...formData, balconies: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
-                      />
-                    </div>
-                    <div>
-                      <label className="block font-bold text-slate-700 mb-1">Lifts</label>
-                      <input
-                        type="number"
-                        value={formData.lifts}
-                        onChange={e => setFormData({ ...formData, lifts: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
-                      />
-                    </div>
-                  </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Registry / Handover Time</label>
+                          <input
+                            type="text"
+                            value={formData.constructionPeriod}
+                            onChange={e => setFormData({ ...formData, constructionPeriod: e.target.value })}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
+                            placeholder="Immediate Registry"
+                          />
+                        </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block font-bold text-slate-700 mb-1">Construction Period</label>
-                      <input
-                        type="text"
-                        value={formData.constructionPeriod}
-                        onChange={e => setFormData({ ...formData, constructionPeriod: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
-                        placeholder="30 Months"
-                      />
-                    </div>
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Boundary / Readiness Status</label>
+                          <input
+                            type="text"
+                            value={formData.pilingStatus}
+                            onChange={e => setFormData({ ...formData, pilingStatus: e.target.value })}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
+                            placeholder="Boundary Wall & Demarcation Done"
+                          />
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      {/* APARTMENT-SPECIFIC FIELDS */}
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Apartment Size</label>
+                          <input
+                            type="text"
+                            value={formData.apartmentSize}
+                            onChange={e => setFormData({ ...formData, apartmentSize: e.target.value })}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
+                            placeholder="1,250 SFT"
+                          />
+                        </div>
 
-                    <div>
-                      <label className="block font-bold text-slate-700 mb-1">Piling Status</label>
-                      <input
-                        type="text"
-                        value={formData.pilingStatus}
-                        onChange={e => setFormData({ ...formData, pilingStatus: e.target.value })}
-                        className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
-                        placeholder="136 Piles Cast, 13 Remaining"
-                      />
-                    </div>
-                  </div>
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Floors</label>
+                          <input
+                            type="text"
+                            value={formData.floors}
+                            onChange={e => setFormData({ ...formData, floors: e.target.value })}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
+                            placeholder="G+9"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Total Units</label>
+                          <input
+                            type="number"
+                            value={formData.totalUnits}
+                            onChange={e => setFormData({ ...formData, totalUnits: e.target.value })}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
+                            placeholder="63"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                        <h4 className="font-bold text-slate-800 flex items-center gap-2">
+                          <DollarSign className="w-4 h-4 text-primary-700" />
+                          <span>Transparent Cost & Pricing Breakdown (BDT)</span>
+                        </h4>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                          <div>
+                            <label className="block font-semibold text-slate-600 mb-1">Land Share Price</label>
+                            <input
+                              type="number"
+                              value={formData.landSharePrice}
+                              onChange={e => setFormData({ ...formData, landSharePrice: e.target.value })}
+                              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-primary-600"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block font-semibold text-slate-600 mb-1">Est. Construction Cost</label>
+                            <input
+                              type="number"
+                              value={formData.estimatedConstructionCost}
+                              onChange={e => setFormData({ ...formData, estimatedConstructionCost: e.target.value })}
+                              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-primary-600"
+                            />
+                          </div>
+
+                          <div>
+                            <label className="block font-semibold text-slate-600 mb-1">Est. Total Cost</label>
+                            <input
+                              type="number"
+                              value={formData.estimatedTotalCost}
+                              onChange={e => setFormData({ ...formData, estimatedTotalCost: e.target.value })}
+                              className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:outline-none focus:border-primary-600"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Bedrooms</label>
+                          <input
+                            type="number"
+                            value={formData.bedrooms}
+                            onChange={e => setFormData({ ...formData, bedrooms: e.target.value })}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Bathrooms</label>
+                          <input
+                            type="number"
+                            value={formData.bathrooms}
+                            onChange={e => setFormData({ ...formData, bathrooms: e.target.value })}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Balconies</label>
+                          <input
+                            type="number"
+                            value={formData.balconies}
+                            onChange={e => setFormData({ ...formData, balconies: e.target.value })}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
+                          />
+                        </div>
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Lifts</label>
+                          <input
+                            type="number"
+                            value={formData.lifts}
+                            onChange={e => setFormData({ ...formData, lifts: e.target.value })}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Construction Period</label>
+                          <input
+                            type="text"
+                            value={formData.constructionPeriod}
+                            onChange={e => setFormData({ ...formData, constructionPeriod: e.target.value })}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
+                            placeholder="30 Months"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block font-bold text-slate-700 mb-1">Piling Status</label>
+                          <input
+                            type="text"
+                            value={formData.pilingStatus}
+                            onChange={e => setFormData({ ...formData, pilingStatus: e.target.value })}
+                            className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
+                            placeholder="136 Piles Cast, 13 Remaining"
+                          />
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
 
@@ -1127,13 +1499,19 @@ export default function AdminProjects() {
                       <div>
                         <h4 className="font-extrabold text-sm text-slate-900 flex items-center gap-2">
                           <FileText className="w-4 h-4 text-primary-700" />
-                          <span>Floor Plans & Architectural Drawings</span>
+                          <span>
+                            {formData.projectType === 'land'
+                              ? 'Land Layout Maps & Mouza / Plot Plans'
+                              : 'Floor Plans & Architectural Drawings'}
+                          </span>
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">
                             {formData.floorPlans?.length || 0} Drawings
                           </span>
                         </h4>
                         <p className="text-[11px] text-slate-500">
-                          Blueprints, CAD drawings, and plot maps displayed in the Floor Plans tab on the project details page.
+                          {formData.projectType === 'land'
+                            ? 'Mouza maps, plot demarcation layouts, and road access diagrams displayed on the project details page.'
+                            : 'Blueprints, CAD drawings, and plot maps displayed in the Floor Plans tab on the project details page.'}
                         </p>
                       </div>
 
@@ -1143,7 +1521,7 @@ export default function AdminProjects() {
                         className="px-3.5 py-1.5 rounded-xl font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition flex items-center gap-1.5 shadow-sm text-xs"
                       >
                         <Plus className="w-3.5 h-3.5 text-primary-700" />
-                        <span>Add Floor Plan</span>
+                        <span>{formData.projectType === 'land' ? 'Add Plot / Mouza Map' : 'Add Floor Plan'}</span>
                       </button>
                     </div>
 
@@ -1257,17 +1635,23 @@ export default function AdminProjects() {
                 <div className="space-y-4">
                   <div>
                     <label className="block font-bold text-slate-700 mb-1">
-                      Amenities & Facilities (Comma separated)
+                      {formData.projectType === 'land'
+                        ? 'Land Features & Facilities (Comma separated)'
+                        : 'Amenities & Facilities (Comma separated)'}
                     </label>
                     <input
                       type="text"
                       value={formData.amenities}
                       onChange={e => setFormData({ ...formData, amenities: e.target.value })}
                       className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
-                      placeholder="2 Lifts, Substation, CCTV, Generator Backup, Underground Reservoir"
+                      placeholder={
+                        formData.projectType === 'land'
+                          ? '25ft Paved Road, Electricity & Gas Ready, Boundary Wall, Flood-Free High Land'
+                          : '2 Lifts, Substation, CCTV, Generator Backup, Underground Reservoir'
+                      }
                     />
                     <p className="text-[10px] text-slate-400 mt-1">
-                      Separate each amenity with a comma. They will be rendered as luxury feature badges on the details page.
+                      Separate each feature with a comma. They will be rendered as luxury feature badges on the details page.
                     </p>
                   </div>
 
@@ -1278,7 +1662,7 @@ export default function AdminProjects() {
                       value={formData.description}
                       onChange={e => setFormData({ ...formData, description: e.target.value })}
                       className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600 resize-none text-xs leading-relaxed"
-                      placeholder="Comprehensive project description explaining location, land-share model, and building features..."
+                      placeholder="Comprehensive project description explaining location, ownership security, and key highlights..."
                     ></textarea>
                   </div>
 
@@ -1295,18 +1679,22 @@ export default function AdminProjects() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
                     <div>
-                      <label className="block font-bold text-slate-700 mb-1">RAJUK Approval</label>
+                      <label className="block font-bold text-slate-700 mb-1">
+                        {formData.projectType === 'land' ? 'Authority / Zoning Approval' : 'RAJUK Approval'}
+                      </label>
                       <input
                         type="text"
                         value={formData.rajukApproval}
                         onChange={e => setFormData({ ...formData, rajukApproval: e.target.value })}
                         className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
-                        placeholder="Approved for G+9 Multi-Storey"
+                        placeholder={formData.projectType === 'land' ? 'RAJUK / Pourashava Approved Zoning' : 'Approved for G+9 Multi-Storey'}
                       />
                     </div>
 
                     <div>
-                      <label className="block font-bold text-slate-700 mb-1">Legal Status</label>
+                      <label className="block font-bold text-slate-700 mb-1">
+                        {formData.projectType === 'land' ? 'Deed & Mutation Status' : 'Legal Status'}
+                      </label>
                       <input
                         type="text"
                         value={formData.legalStatus}
@@ -1317,13 +1705,15 @@ export default function AdminProjects() {
                     </div>
 
                     <div>
-                      <label className="block font-bold text-slate-700 mb-1">Soil Test</label>
+                      <label className="block font-bold text-slate-700 mb-1">
+                        {formData.projectType === 'land' ? 'Elevation / Soil' : 'Soil Test'}
+                      </label>
                       <input
                         type="text"
                         value={formData.soilTest}
                         onChange={e => setFormData({ ...formData, soilTest: e.target.value })}
                         className="w-full px-3 py-2 rounded-xl border border-slate-200 focus:outline-none focus:border-primary-600"
-                        placeholder="Certified & Completed"
+                        placeholder={formData.projectType === 'land' ? 'High & Flood-Free Land' : 'Certified & Completed'}
                       />
                     </div>
                   </div>
@@ -1333,7 +1723,7 @@ export default function AdminProjects() {
               {/* Modal Footer with Actions */}
               <div className="pt-4 border-t border-slate-200 flex items-center justify-between">
                 <div className="text-[11px] text-slate-400">
-                  {activeTab === 'info' && 'Step 1 of 3: Building details'}
+                  {activeTab === 'info' && (formData.projectType === 'land' ? 'Step 1 of 3: Land details & pricing' : 'Step 1 of 3: Building details & pricing')}
                   {activeTab === 'media' && `Step 2 of 3: Images & drawings (${formData.images?.length || 0} gallery photos)`}
                   {activeTab === 'description' && 'Step 3 of 3: Text & legal approvals'}
                 </div>

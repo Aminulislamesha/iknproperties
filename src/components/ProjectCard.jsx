@@ -1,10 +1,30 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, Bed, Bath, Compass, ShieldCheck, ArrowRight } from 'lucide-react';
+import {
+  MapPin,
+  Bed,
+  Bath,
+  Compass,
+  ShieldCheck,
+  ArrowRight,
+  Navigation,
+  Layers
+} from 'lucide-react';
 import { useApp } from '../context/AppContext';
+
+export const isLandProject = (project) =>
+  project?.projectType === 'land' ||
+  ['Land Projects', 'Residential Plot', 'Commercial Land', 'Industrial / Agro Land'].includes(
+    project?.category
+  );
 
 export default function ProjectCard({ project }) {
   const { lang, formatBDT, openInquiryModal } = useApp();
+  const isLand = isLandProject(project);
+
+  const areaDisplay = isLand
+    ? project.landArea || project.apartmentSize || '5 Katha'
+    : project.apartmentSize;
 
   return (
     <div className="group bg-white rounded-2xl overflow-hidden border border-slate-100 shadow-md hover:shadow-2xl transition-all duration-300 flex flex-col">
@@ -28,15 +48,21 @@ export default function ProjectCard({ project }) {
           )}
         </div>
 
-        {/* RAJUK Approved Badge */}
-        <div className="absolute bottom-3 left-3 bg-brandDark/85 backdrop-blur-md px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gold flex items-center gap-1 border border-gold/30">
-          <ShieldCheck className="w-3.5 h-3.5 text-gold" />
-          <span>RAJUK G+9 Approved</span>
+        {/* Bottom Left Legal/Approval Badge */}
+        <div className="absolute bottom-3 left-3 bg-brandDark/85 backdrop-blur-md px-2.5 py-1 rounded-lg text-[11px] font-semibold text-gold flex items-center gap-1 border border-gold/30 max-w-[60%]">
+          <ShieldCheck className="w-3.5 h-3.5 text-gold shrink-0" />
+          <span className="truncate">
+            {isLand
+              ? project.landCategory || 'Verified Deed & Mutation'
+              : 'RAJUK G+9 Approved'}
+          </span>
         </div>
 
-        {/* Units pill */}
+        {/* Bottom Right Size/Units pill */}
         <div className="absolute bottom-3 right-3 bg-white/90 backdrop-blur-md px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-800 shadow">
-          {project.totalUnits} Units • {project.floors}
+          {isLand
+            ? `${areaDisplay}${project.totalUnits > 1 ? ` • ${project.totalUnits} Plots` : ''}`
+            : `${project.totalUnits} Units • ${project.floors}`}
         </div>
       </div>
 
@@ -62,48 +88,113 @@ export default function ProjectCard({ project }) {
         </div>
 
         {/* Specs Icons Grid */}
-        <div className="grid grid-cols-3 gap-2 py-2.5 border-y border-slate-100 text-xs text-slate-700">
-          <div className="flex items-center gap-1.5">
-            <Compass className="w-3.5 h-3.5 text-gold" />
-            <span className="font-semibold">{project.apartmentSize}</span>
+        {isLand ? (
+          <div className="grid grid-cols-3 gap-2 py-2.5 border-y border-slate-100 text-xs text-slate-700">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <Compass className="w-3.5 h-3.5 text-gold shrink-0" />
+              <span className="font-semibold truncate">{areaDisplay}</span>
+            </div>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <Navigation className="w-3.5 h-3.5 text-primary-600 shrink-0" />
+              <span className="truncate">{project.roadWidth || '20ft+ Road'}</span>
+            </div>
+            <div className="flex items-center gap-1.5 min-w-0">
+              <Layers className="w-3.5 h-3.5 text-primary-600 shrink-0" />
+              <span className="truncate">{project.facing || project.landCategory || 'Freehold'}</span>
+            </div>
           </div>
-          <div className="flex items-center gap-1.5">
-            <Bed className="w-3.5 h-3.5 text-primary-600" />
-            <span>{project.bedrooms} Beds</span>
+        ) : (
+          <div className="grid grid-cols-3 gap-2 py-2.5 border-y border-slate-100 text-xs text-slate-700">
+            <div className="flex items-center gap-1.5">
+              <Compass className="w-3.5 h-3.5 text-gold" />
+              <span className="font-semibold">{project.apartmentSize}</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Bed className="w-3.5 h-3.5 text-primary-600" />
+              <span>{project.bedrooms} Beds</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Bath className="w-3.5 h-3.5 text-primary-600" />
+              <span>{project.bathrooms} Baths</span>
+            </div>
           </div>
-          <div className="flex items-center gap-1.5">
-            <Bath className="w-3.5 h-3.5 text-primary-600" />
-            <span>{project.bathrooms} Baths</span>
-          </div>
-        </div>
+        )}
 
         {/* Pricing & Progress */}
         <div>
-          <div className="flex items-baseline justify-between mb-1">
-            <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                {lang === 'bn' ? 'জমি শেয়ার মূল্য' : 'Land Share Price'}
-              </span>
-              <span className="text-base font-extrabold text-primary-700">
-                {formatBDT(project.landSharePrice)}
-              </span>
-            </div>
+          {isLand ? (
+            <div className="flex items-baseline justify-between mb-1">
+              {Number(project.landSharePrice) > 0 ? (
+                <>
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                      {lang === 'bn' ? 'বুকিং / প্রতি কাঠা' : 'Booking / Unit Price'}
+                    </span>
+                    <span className="text-base font-extrabold text-primary-700">
+                      {formatBDT(project.landSharePrice)}
+                    </span>
+                  </div>
 
-            <div className="text-right">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                {lang === 'bn' ? 'আনুমানিক মোট' : 'Est. Total Price'}
-              </span>
-              <span className="text-xs font-bold text-slate-700">
-                {formatBDT(project.estimatedTotalCost)}
-              </span>
-            </div>
-          </div>
+                  <div className="text-right">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                      {lang === 'bn' ? 'মোট জমির মূল্য' : 'Total Land Price'}
+                    </span>
+                    <span className="text-xs font-bold text-slate-700">
+                      {formatBDT(project.estimatedTotalCost)}
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                      {lang === 'bn' ? 'মোট জমির মূল্য' : 'Total Land Price'}
+                    </span>
+                    <span className="text-base font-extrabold text-primary-700">
+                      {formatBDT(project.estimatedTotalCost)}
+                    </span>
+                  </div>
 
-          {/* Construction Progress Bar */}
-          {project.progressPercentage !== undefined && (
+                  <div className="text-right">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                      {lang === 'bn' ? 'রেজিস্ট্রেশন' : 'Ownership'}
+                    </span>
+                    <span className="text-xs font-bold text-slate-700">
+                      {project.constructionPeriod || 'Immediate Deed'}
+                    </span>
+                  </div>
+                </>
+              )}
+            </div>
+          ) : (
+            <div className="flex items-baseline justify-between mb-1">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                  {lang === 'bn' ? 'জমি শেয়ার মূল্য' : 'Land Share Price'}
+                </span>
+                <span className="text-base font-extrabold text-primary-700">
+                  {formatBDT(project.landSharePrice)}
+                </span>
+              </div>
+
+              <div className="text-right">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
+                  {lang === 'bn' ? 'আনুমানিক মোট' : 'Est. Total Price'}
+                </span>
+                <span className="text-xs font-bold text-slate-700">
+                  {formatBDT(project.estimatedTotalCost)}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Progress Bar (for buildings, or land development if percentage > 0) */}
+          {project.progressPercentage !== undefined && (!isLand || Number(project.progressPercentage) > 0) && (
             <div className="space-y-1 pt-1">
               <div className="flex justify-between text-[10px] font-semibold text-slate-500">
-                <span>{project.pilingStatus || 'Site Work'}</span>
+                <span className="truncate pr-2">
+                  {project.pilingStatus || (isLand ? 'Site Readiness' : 'Site Work')}
+                </span>
                 <span>{project.progressPercentage}%</span>
               </div>
               <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
@@ -128,7 +219,11 @@ export default function ProjectCard({ project }) {
             onClick={() => openInquiryModal(project.title)}
             className="py-2.5 px-3 rounded-xl text-xs font-bold text-slate-900 bg-gold hover:bg-gold-400 active:scale-95 transition text-center flex items-center justify-center gap-1 shadow-sm"
           >
-            <span>{lang === 'bn' ? 'বুকিং দিন' : 'Book Flat'}</span>
+            <span>
+              {isLand
+                ? (lang === 'bn' ? 'প্লট বুকিং' : 'Book Plot')
+                : (lang === 'bn' ? 'বুকিং দিন' : 'Book Flat')}
+            </span>
             <ArrowRight className="w-3 h-3" />
           </button>
         </div>

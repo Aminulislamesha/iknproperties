@@ -6,6 +6,7 @@ import {
   Award, Layers, ArrowRight
 } from 'lucide-react';
 import SEOHead from '../components/SEOHead';
+import { isLandProject } from '../components/ProjectCard';
 import { useApp } from '../context/AppContext';
 
 export default function ProjectDetailPage() {
@@ -44,6 +45,8 @@ export default function ProjectDetailPage() {
       .catch(err => console.error(err));
   }, [slug]);
 
+  const isLand = project ? isLandProject(project) : false;
+
   const handleInquirySubmit = async (e) => {
     e.preventDefault();
     if (!inquiryName || !inquiryPhone) {
@@ -60,7 +63,7 @@ export default function ProjectDetailPage() {
           name: inquiryName,
           phone: inquiryPhone,
           project: project?.title || slug,
-          serviceType: 'Land Share Flats',
+          serviceType: isLand ? (project?.category || 'Land Projects') : 'Land Share Flats',
           message: inquiryMessage || `Inquiry from ${project?.title} detail page`
         })
       });
@@ -87,9 +90,10 @@ export default function ProjectDetailPage() {
         : `Downloading ${project?.title} official brochure...`
     );
     const element = document.createElement('a');
-    const file = new Blob([
-      `IKN PROPERTIES - OFFICIAL PROJECT BROCHURE\n=========================================\nProject: ${project?.title}\nLocation: ${project?.location}\nUnits: ${project?.totalUnits} (G+9)\nApartment Size: ${project?.apartmentSize}\nBedrooms: ${project?.bedrooms} | Bathrooms: ${project?.bathrooms} | Balconies: ${project?.balconies}\nLand Share Price: ${project?.landSharePrice} BDT\nEstimated Construction Cost: ${project?.estimatedConstructionCost} BDT\nEstimated Total Cost: ${project?.estimatedTotalCost} BDT\nLegal Status: RAJUK G+9 Approved, Mutation & Land Registration 100% Done.\nHotline: 01703-033789, 01721-961935\nWebsite: https://iknproperties.com/`
-    ], { type: 'text/plain' });
+    const summaryText = isLand
+      ? `IKN PROPERTIES - OFFICIAL LAND PROJECT BROCHURE\n=========================================\nProject: ${project?.title}\nCategory: ${project?.category}\nLocation: ${project?.location}\nLand Area: ${project?.landArea || project?.apartmentSize}\nAvailable Plots: ${project?.totalUnits || 1}\nFront Road: ${project?.roadWidth || '20ft+'}\nFacing: ${project?.facing || 'N/A'}\nZoning: ${project?.landCategory || 'Residential'}\nTotal Land Price: ${project?.estimatedTotalCost} BDT\nLegal Status: ${project?.legalStatus || 'Verified Deed & Mutation'}\nHotline: 01703-033789, 01721-961935\nWebsite: https://iknproperties.com/`
+      : `IKN PROPERTIES - OFFICIAL PROJECT BROCHURE\n=========================================\nProject: ${project?.title}\nLocation: ${project?.location}\nUnits: ${project?.totalUnits} (${project?.floors || 'G+9'})\nApartment Size: ${project?.apartmentSize}\nBedrooms: ${project?.bedrooms} | Bathrooms: ${project?.bathrooms} | Balconies: ${project?.balconies}\nLand Share Price: ${project?.landSharePrice} BDT\nEstimated Construction Cost: ${project?.estimatedConstructionCost} BDT\nEstimated Total Cost: ${project?.estimatedTotalCost} BDT\nLegal Status: RAJUK G+9 Approved, Mutation & Land Registration 100% Done.\nHotline: 01703-033789, 01721-961935\nWebsite: https://iknproperties.com/`;
+    const file = new Blob([summaryText], { type: 'text/plain' });
     element.href = URL.createObjectURL(file);
     element.download = `${project?.slug || 'ikn'}-brochure.txt`;
     document.body.appendChild(element);
@@ -119,13 +123,23 @@ export default function ProjectDetailPage() {
 
   const images = project.images && project.images.length > 0 ? project.images : [project.thumbnail];
   const otherProjects = allProjects.filter(p => p.slug !== project.slug);
+  const isBaddaLocation = (project.location || '').toLowerCase().includes('badda');
+  const displayArea = isLand ? (project.landArea || project.apartmentSize) : project.apartmentSize;
 
   return (
     <div className="bg-slate-50 min-h-screen py-10">
       <SEOHead
-        title={`${project.title} - ${project.apartmentSize} Luxury Flats in North Badda`}
-        description={`${project.title} in Eastern Road, North Badda, Dhaka. 3 Beds, 3 Baths, RAJUK approved G+9 building. Land share: ${formatBDT(project.landSharePrice)}.`}
-        keywords={`${project.title}, ${project.location}, Land Share Flat, North Badda, Flat for sale in Dhaka`}
+        title={
+          isLand
+            ? `${project.title} - ${displayArea} Land Project in ${project.location}`
+            : `${project.title} - ${project.apartmentSize} Luxury Flats in ${project.location}`
+        }
+        description={
+          isLand
+            ? `${project.title} in ${project.location}. ${displayArea} verified land/plot project by IKN Properties. Total price: ${formatBDT(project.estimatedTotalCost)}.`
+            : `${project.title} in ${project.location}. ${project.bedrooms} Beds, ${project.bathrooms} Baths, RAJUK approved building. Land share: ${formatBDT(project.landSharePrice)}.`
+        }
+        keywords={`${project.title}, ${project.location}, ${project.category}, IKN Properties`}
         canonical={`https://iknproperties.com/projects/${project.slug}`}
       />
 
@@ -151,7 +165,9 @@ export default function ProjectDetailPage() {
               </span>
               <span className="px-3 py-1 rounded-md text-xs font-bold bg-amber-100 text-amber-900 border border-amber-200 flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-amber-700" />
-                RAJUK G+9 Approved
+                {isLand
+                  ? (project.landCategory ? `${project.landCategory} • Verified Deed` : 'Verified Sub-Kabla & Mutation')
+                  : 'RAJUK G+9 Approved'}
               </span>
             </div>
 
@@ -257,40 +273,79 @@ export default function ProjectDetailPage() {
                   {project.category}
                 </span>
               </h2>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 text-xs">
-                <div>
-                  <span className="text-slate-400 font-semibold block mb-1">Apartment Size</span>
-                  <span className="text-base font-extrabold text-slate-900">{project.apartmentSize}</span>
+              {isLand ? (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 text-xs">
+                  <div>
+                    <span className="text-slate-400 font-semibold block mb-1">Total Land Area</span>
+                    <span className="text-base font-extrabold text-slate-900">{displayArea || 'N/A'}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 font-semibold block mb-1">Available Plots</span>
+                    <span className="text-base font-extrabold text-slate-900">
+                      {project.totalUnits ? `${project.totalUnits} Plot(s)` : 'Single Plot'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 font-semibold block mb-1">Front Road Width</span>
+                    <span className="text-base font-extrabold text-slate-900">{project.roadWidth || '20 Feet Wide'}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 font-semibold block mb-1">Handover / Registry</span>
+                    <span className="text-base font-extrabold text-slate-900">{project.constructionPeriod || 'Immediate Registry'}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 font-semibold block mb-1">Plot Facing</span>
+                    <span className="text-base font-extrabold text-slate-900">{project.facing || 'South / Corner'}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 font-semibold block mb-1">Land Zoning</span>
+                    <span className="text-base font-extrabold text-slate-900">{project.landCategory || 'Residential'}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 font-semibold block mb-1">Plot / Block No.</span>
+                    <span className="text-base font-extrabold text-slate-900">{project.plotNumber || project.floors || 'Demarcated'}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 font-semibold block mb-1">Land Elevation</span>
+                    <span className="text-base font-extrabold text-slate-900">{project.soilTest || 'High & Flood-Free'}</span>
+                  </div>
                 </div>
-                <div>
-                  <span className="text-slate-400 font-semibold block mb-1">Total Units</span>
-                  <span className="text-base font-extrabold text-slate-900">{project.totalUnits} Units</span>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-6 text-xs">
+                  <div>
+                    <span className="text-slate-400 font-semibold block mb-1">Apartment Size</span>
+                    <span className="text-base font-extrabold text-slate-900">{project.apartmentSize}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 font-semibold block mb-1">Total Units</span>
+                    <span className="text-base font-extrabold text-slate-900">{project.totalUnits} Units</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 font-semibold block mb-1">Floors</span>
+                    <span className="text-base font-extrabold text-slate-900">{project.floors}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 font-semibold block mb-1">Timeline</span>
+                    <span className="text-base font-extrabold text-slate-900">{project.constructionPeriod}</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 font-semibold block mb-1">Bedrooms</span>
+                    <span className="text-base font-extrabold text-slate-900">{project.bedrooms} Beds</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 font-semibold block mb-1">Bathrooms</span>
+                    <span className="text-base font-extrabold text-slate-900">{project.bathrooms} Baths</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 font-semibold block mb-1">Balconies</span>
+                    <span className="text-base font-extrabold text-slate-900">{project.balconies} Balconies</span>
+                  </div>
+                  <div>
+                    <span className="text-slate-400 font-semibold block mb-1">Passenger Lifts</span>
+                    <span className="text-base font-extrabold text-slate-900">{project.lifts} Lifts</span>
+                  </div>
                 </div>
-                <div>
-                  <span className="text-slate-400 font-semibold block mb-1">Floors</span>
-                  <span className="text-base font-extrabold text-slate-900">{project.floors}</span>
-                </div>
-                <div>
-                  <span className="text-slate-400 font-semibold block mb-1">Timeline</span>
-                  <span className="text-base font-extrabold text-slate-900">{project.constructionPeriod}</span>
-                </div>
-                <div>
-                  <span className="text-slate-400 font-semibold block mb-1">Bedrooms</span>
-                  <span className="text-base font-extrabold text-slate-900">{project.bedrooms} Beds</span>
-                </div>
-                <div>
-                  <span className="text-slate-400 font-semibold block mb-1">Bathrooms</span>
-                  <span className="text-base font-extrabold text-slate-900">{project.bathrooms} Baths</span>
-                </div>
-                <div>
-                  <span className="text-slate-400 font-semibold block mb-1">Balconies</span>
-                  <span className="text-base font-extrabold text-slate-900">{project.balconies} Balconies</span>
-                </div>
-                <div>
-                  <span className="text-slate-400 font-semibold block mb-1">Passenger Lifts</span>
-                  <span className="text-base font-extrabold text-slate-900">{project.lifts} Lifts</span>
-                </div>
-              </div>
+              )}
             </div>
 
             {/* Verified Legal & Approvals */}
@@ -303,29 +358,37 @@ export default function ProjectDetailPage() {
                 <div className="flex items-start gap-2 bg-white p-3 rounded-xl border border-emerald-100">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                   <div>
-                    <strong className="block text-slate-900">RAJUK Approval:</strong>
-                    <span>{project.rajukApproval}</span>
+                    <strong className="block text-slate-900">
+                      {isLand ? 'Authority / Zoning Approval:' : 'RAJUK Approval:'}
+                    </strong>
+                    <span>{project.rajukApproval || 'Verified & Approved'}</span>
                   </div>
                 </div>
                 <div className="flex items-start gap-2 bg-white p-3 rounded-xl border border-emerald-100">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                   <div>
-                    <strong className="block text-slate-900">Land Title & Mutation:</strong>
-                    <span>{project.legalStatus}</span>
+                    <strong className="block text-slate-900">
+                      {isLand ? 'Deed (CS/SA/RS/BS) & Mutation:' : 'Land Title & Mutation:'}
+                    </strong>
+                    <span>{project.legalStatus || '100% Updated Mutation & Tax Cleared'}</span>
                   </div>
                 </div>
                 <div className="flex items-start gap-2 bg-white p-3 rounded-xl border border-emerald-100">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                   <div>
-                    <strong className="block text-slate-900">Soil Test & Engineering:</strong>
-                    <span>{project.soilTest}</span>
+                    <strong className="block text-slate-900">
+                      {isLand ? 'Soil & Elevation:' : 'Soil Test & Engineering:'}
+                    </strong>
+                    <span>{project.soilTest || 'High Flood-Free Land'}</span>
                   </div>
                 </div>
                 <div className="flex items-start gap-2 bg-white p-3 rounded-xl border border-emerald-100">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                   <div>
-                    <strong className="block text-slate-900">Piling Status:</strong>
-                    <span>{project.pilingStatus}</span>
+                    <strong className="block text-slate-900">
+                      {isLand ? 'Boundary & Site Development:' : 'Piling Status:'}
+                    </strong>
+                    <span>{project.pilingStatus || (isLand ? 'Demarcated & Ready for Registry' : 'In Progress')}</span>
                   </div>
                 </div>
               </div>
@@ -362,36 +425,46 @@ export default function ProjectDetailPage() {
             <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-100 space-y-4">
               <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
                 <Navigation className="w-5 h-5 text-primary-600" />
-                <span>{lang === 'bn' ? 'কমিউনিটি ও যাতায়াত সুবিধা' : 'Neighborhood & Connectivity'}</span>
+                <span>{lang === 'bn' ? 'কমিউনিটি ও যাতায়াত সুবিধা' : 'Location & Connectivity'}</span>
               </h2>
-              <p className="text-xs text-slate-500">
-                Located right off Eastern Road in North Badda with direct access to Gulshan, Hatirjheel, and Purbachal 300-ft Highway.
-              </p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-center">
-                  <span className="font-extrabold text-primary-800 text-sm block">5 Mins</span>
-                  <span className="text-slate-500 text-[11px]">Gulshan-1 Link Road</span>
-                </div>
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-center">
-                  <span className="font-extrabold text-primary-800 text-sm block">7 Mins</span>
-                  <span className="text-slate-500 text-[11px]">Hatirjheel Expressway</span>
-                </div>
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-center">
-                  <span className="font-extrabold text-primary-800 text-sm block">10 Mins</span>
-                  <span className="text-slate-500 text-[11px]">Purbachal 300ft Road</span>
-                </div>
-                <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-center">
-                  <span className="font-extrabold text-primary-800 text-sm block">2 Mins</span>
-                  <span className="text-slate-500 text-[11px]">Hossen Market</span>
-                </div>
-              </div>
+              {isBaddaLocation ? (
+                <>
+                  <p className="text-xs text-slate-500">
+                    Located at {project.location} with direct access to Gulshan, Hatirjheel, and Purbachal 300-ft Highway.
+                  </p>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-center">
+                      <span className="font-extrabold text-primary-800 text-sm block">5 Mins</span>
+                      <span className="text-slate-500 text-[11px]">Gulshan-1 Link Road</span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-center">
+                      <span className="font-extrabold text-primary-800 text-sm block">7 Mins</span>
+                      <span className="text-slate-500 text-[11px]">Hatirjheel Expressway</span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-center">
+                      <span className="font-extrabold text-primary-800 text-sm block">10 Mins</span>
+                      <span className="text-slate-500 text-[11px]">Purbachal 300ft Road</span>
+                    </div>
+                    <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 text-center">
+                      <span className="font-extrabold text-primary-800 text-sm block">2 Mins</span>
+                      <span className="text-slate-500 text-[11px]">Hossen Market</span>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  Strategically situated at <strong>{lang === 'bn' ? project.locationBn || project.location : project.location}</strong>, offering smooth road connectivity, essential utilities, and high long-term investment appreciation. Contact our team for a guided site visit and exact GPS coordinates.
+                </p>
+              )}
             </div>
 
-            {/* Floor Plans */}
+            {/* Floor Plans / Plot Layout Maps */}
             {project.floorPlans && project.floorPlans.length > 0 && (
               <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-100 space-y-4">
                 <h2 className="text-lg font-bold text-slate-900">
-                  {lang === 'bn' ? 'ফ্লোর প্ল্যান ও নকশা' : 'Architectural Floor Plans'}
+                  {isLand
+                    ? (lang === 'bn' ? 'প্লট লেআউট ও মৌজা ম্যাপ' : 'Land Plot Layout & Mouza Maps')
+                    : (lang === 'bn' ? 'ফ্লোর প্ল্যান ও নকশা' : 'Architectural Floor Plans')}
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                   {project.floorPlans.map((fp, i) => (
@@ -414,40 +487,86 @@ export default function ProjectDetailPage() {
           <div className="lg:col-span-4 space-y-6">
             {/* Pricing Card */}
             <div className="bg-white rounded-3xl p-6 shadow-xl border border-slate-100 sticky top-28 space-y-6">
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                  {lang === 'bn' ? 'জমি শেয়ার মূল্য' : 'Land Share Price'}
-                </span>
-                <div className="text-3xl font-extrabold text-primary-800">
-                  {formatBDT(project.landSharePrice)}
-                </div>
-                <div className="text-xs text-slate-500 mt-1">
-                  {lang === 'bn'
-                    ? 'সাব-কবলা জমি রেজিস্ট্রেশন ও নামজারি সহ'
-                    : 'Inclusive of direct registered land ownership'}
-                </div>
-              </div>
+              {isLand ? (
+                <>
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                      {lang === 'bn' ? 'মোট জমির মূল্য' : 'Total Land Price'}
+                    </span>
+                    <div className="text-3xl font-extrabold text-primary-800">
+                      {formatBDT(project.estimatedTotalCost)}
+                    </div>
+                    <div className="text-xs text-slate-500 mt-1">
+                      {lang === 'bn'
+                        ? 'সাব-কবলা জমি রেজিস্ট্রেশন ও নামজারি সুবিধা সহ'
+                        : 'Direct Sub-Kabla Deed & Mutation Ready'}
+                    </div>
+                  </div>
 
-              {/* Cost breakdown pill */}
-              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2 text-xs">
-                <div className="flex justify-between text-slate-600">
-                  <span>Estimated Construction:</span>
-                  <span className="font-bold text-slate-800">{formatBDT(project.estimatedConstructionCost)}</span>
-                </div>
-                <div className="flex justify-between text-slate-600">
-                  <span>Estimated Total:</span>
-                  <span className="font-bold text-primary-700">{formatBDT(project.estimatedTotalCost)}</span>
-                </div>
-                <div className="border-t border-slate-200 pt-2 flex justify-between text-slate-600">
-                  <span>Payment Tenure:</span>
-                  <span className="font-bold text-slate-800">30 Months Installments</span>
-                </div>
-              </div>
+                  {/* Land cost breakdown pill */}
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2 text-xs">
+                    <div className="flex justify-between text-slate-600">
+                      <span>Land Area:</span>
+                      <span className="font-bold text-slate-800">{displayArea}</span>
+                    </div>
+                    {Number(project.landSharePrice) > 0 && (
+                      <div className="flex justify-between text-slate-600">
+                        <span>Booking / Per Katha:</span>
+                        <span className="font-bold text-primary-700">{formatBDT(project.landSharePrice)}</span>
+                      </div>
+                    )}
+                    {Number(project.estimatedConstructionCost) > 0 && (
+                      <div className="flex justify-between text-slate-600">
+                        <span>Development / Utility Fee:</span>
+                        <span className="font-bold text-slate-800">{formatBDT(project.estimatedConstructionCost)}</span>
+                      </div>
+                    )}
+                    <div className="border-t border-slate-200 pt-2 flex justify-between text-slate-600">
+                      <span>Handover / Deed:</span>
+                      <span className="font-bold text-slate-800">{project.constructionPeriod || 'Immediate Registry'}</span>
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                      {lang === 'bn' ? 'জমি শেয়ার মূল্য' : 'Land Share Price'}
+                    </span>
+                    <div className="text-3xl font-extrabold text-primary-800">
+                      {formatBDT(project.landSharePrice)}
+                    </div>
+                    <div className="text-xs text-slate-500 mt-1">
+                      {lang === 'bn'
+                        ? 'সাব-কবলা জমি রেজিস্ট্রেশন ও নামজারি সহ'
+                        : 'Inclusive of direct registered land ownership'}
+                    </div>
+                  </div>
+
+                  {/* Cost breakdown pill */}
+                  <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2 text-xs">
+                    <div className="flex justify-between text-slate-600">
+                      <span>Estimated Construction:</span>
+                      <span className="font-bold text-slate-800">{formatBDT(project.estimatedConstructionCost)}</span>
+                    </div>
+                    <div className="flex justify-between text-slate-600">
+                      <span>Estimated Total:</span>
+                      <span className="font-bold text-primary-700">{formatBDT(project.estimatedTotalCost)}</span>
+                    </div>
+                    <div className="border-t border-slate-200 pt-2 flex justify-between text-slate-600">
+                      <span>Payment Tenure:</span>
+                      <span className="font-bold text-slate-800">{project.constructionPeriod || '30 Months Installments'}</span>
+                    </div>
+                  </div>
+                </>
+              )}
 
               {/* Instant Inquiry Form */}
               <form onSubmit={handleInquirySubmit} className="space-y-3 pt-2">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                  {lang === 'bn' ? 'ফ্ল্যাট বুকিং অনুসন্ধান' : 'Book Flat / Request Consultation'}
+                  {isLand
+                    ? (lang === 'bn' ? 'প্লট / জমি বুকিং অনুসন্ধান' : 'Book Plot / Request Site Visit')
+                    : (lang === 'bn' ? 'ফ্ল্যাট বুকিং অনুসন্ধান' : 'Book Flat / Request Consultation')}
                 </h4>
 
                 <input
@@ -470,7 +589,11 @@ export default function ProjectDetailPage() {
 
                 <textarea
                   rows="2"
-                  placeholder={lang === 'bn' ? 'পছন্দের ফ্লোর বা মন্তব্য (ঐচ্ছিক)' : 'Preferred floor or message...'}
+                  placeholder={
+                    isLand
+                      ? (lang === 'bn' ? 'পছন্দের প্লট বা মন্তব্য (ঐচ্ছিক)' : 'Preferred plot size or message...')
+                      : (lang === 'bn' ? 'পছন্দের ফ্লোর বা মন্তব্য (ঐচ্ছিক)' : 'Preferred floor or message...')
+                  }
                   value={inquiryMessage}
                   onChange={e => setInquiryMessage(e.target.value)}
                   className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-primary-600 transition resize-none"
@@ -529,7 +652,9 @@ export default function ProjectDetailPage() {
                     </h4>
                     <span className="text-xs text-slate-500 block">{op.location}</span>
                     <span className="text-xs font-extrabold text-primary-800 block">
-                      Land Share: {formatBDT(op.landSharePrice)}
+                      {isLandProject(op)
+                        ? `Total Price: ${formatBDT(op.estimatedTotalCost)}`
+                        : `Land Share: ${formatBDT(op.landSharePrice)}`}
                     </span>
                   </div>
                 </Link>

@@ -4,7 +4,7 @@ import { ShieldCheck, Award, Users, Percent, ArrowRight, Building2, CheckCircle2
 import SEOHead from '../components/SEOHead';
 import HeroSlider from '../components/HeroSlider';
 import QuickSearchFilter from '../components/QuickSearchFilter';
-import ProjectCard from '../components/ProjectCard';
+import ProjectCard, { isLandProject } from '../components/ProjectCard';
 import FounderSection from '../components/FounderSection';
 import CostCalculator from '../components/CostCalculator';
 import ServicesSection from '../components/ServicesSection';
@@ -33,14 +33,16 @@ export default function HomePage() {
 
   const filteredProjects = activeTab === 'All'
     ? projects
-    : projects.filter(p => p.category === activeTab || p.status === activeTab);
+    : activeTab === 'Land Projects'
+      ? projects.filter(isLandProject)
+      : projects.filter(p => p.category === activeTab || p.status === activeTab);
 
   return (
     <div className="space-y-0">
       <SEOHead
-        title="IKN Properties | Land Share Flats & Premium Apartments in North Badda, Dhaka"
-        description="IKN Properties is Dhaka's trusted real estate brand specializing in land-share flats, RAJUK approved apartments, and joint building development. Save 35-40% on luxury flats."
-        keywords="IKN Properties, Land Share Flat Dhaka, Rose Garden North Badda, Shopno Tower, joint venture building dhaka, flat in badda, RAJUK approved apartment"
+        title="IKN Properties | Residential Flats, Land Share & Land Projects in Dhaka"
+        description="IKN Properties offers smart land-share flats, RAJUK approved apartments, and verified residential & commercial land projects across prime locations in Dhaka and beyond."
+        keywords="IKN Properties, Land Share Flat Dhaka, Land for sale Dhaka, Rose Garden, Shopno Tower, Residential Plot Bangladesh"
         canonical="https://iknproperties.com/"
       />
 
@@ -99,19 +101,19 @@ export default function HomePage() {
               </span>
               <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
                 {lang === 'bn'
-                  ? 'উত্তর বাড্ডার শীর্ষ আবাসিক প্রকল্প'
-                  : 'Premium Residential Towers in North Badda'}
+                  ? 'আমাদের আকর্ষণীয় ফ্ল্যাট ও জমি প্রকল্পসমূহ'
+                  : 'Featured Residential & Land Projects'}
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 mt-2">
                 {lang === 'bn'
-                  ? 'রোজ গার্ডেন ও স্বপ্ন টাওয়ার: ইস্টার্ন রোডে ৯ তলা আধুনিক বহুতল ভবন।'
-                  : 'Explore Rose Garden & Shopno Tower — modern G+9 luxury apartments built at transparent construction cost.'}
+                  ? 'বিভিন্ন লোকেশনে আধুনিক ফ্ল্যাট, জমি শেয়ার আবাসন এবং নির্ভেজাল প্লট ও জমি প্রকল্পসমূহ দেখুন।'
+                  : 'Explore modern apartments, smart land-share flats, and verified land projects across prime locations.'}
               </p>
             </div>
 
             {/* Category Filter Tabs */}
             <div className="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0">
-              {['All', 'Land Share Flats', 'Ongoing'].map((tab) => (
+              {['All', 'Land Share Flats', 'Land Projects', 'Ongoing'].map((tab) => (
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Building, Filter, Search, RotateCcw } from 'lucide-react';
 import SEOHead from '../components/SEOHead';
-import ProjectCard from '../components/ProjectCard';
+import ProjectCard, { isLandProject } from '../components/ProjectCard';
 import { useApp } from '../context/AppContext';
 
 export default function ProjectsPage() {
@@ -44,13 +44,14 @@ export default function ProjectsPage() {
       (p.titleBn && p.titleBn.includes(searchQuery));
 
     const matchesCategory =
-      categoryFilter === 'All' || p.category === categoryFilter;
+      categoryFilter === 'All' ||
+      (categoryFilter === 'Land Projects' ? isLandProject(p) : p.category === categoryFilter);
 
     const matchesStatus =
       statusFilter === 'All' || p.status.toLowerCase() === statusFilter.toLowerCase();
 
     const matchesBed =
-      bedFilter === 'All' || p.bedrooms === Number(bedFilter);
+      bedFilter === 'All' || (!isLandProject(p) && p.bedrooms === Number(bedFilter));
 
     return matchesSearch && matchesCategory && matchesStatus && matchesBed;
   });
@@ -58,9 +59,9 @@ export default function ProjectsPage() {
   return (
     <div className="bg-slate-50 min-h-screen py-12">
       <SEOHead
-        title="Residential Projects & Land Share Flats in Dhaka"
-        description="Explore Rose Garden, Shopno Tower and upcoming luxury apartments in North Badda, Dhaka with 100% RAJUK approval and direct land-share registration."
-        keywords="Rose Garden North Badda, Shopno Tower, Land Share Apartments Dhaka, Eastern Road Flats"
+        title="Residential Projects, Land Share Flats & Land Plots in Dhaka"
+        description="Explore IKN Properties' residential apartments, land-share flats, and verified residential & commercial land plots across prime locations in Dhaka and Bangladesh."
+        keywords="Rose Garden North Badda, Shopno Tower, Land Share Apartments Dhaka, Land for sale Dhaka, Residential Plot"
         canonical="https://iknproperties.com/projects"
       />
 
@@ -73,13 +74,13 @@ export default function ProjectsPage() {
             </span>
             <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
               {lang === 'bn'
-                ? 'আইকেএন প্রোপার্টিজের চলমান ও আসন্ন প্রকল্প'
-                : 'Residential Projects & Land-Share Living'}
+                ? 'আবাসিক ফ্ল্যাট ও জমি প্রকল্পসমূহ'
+                : 'Residential Apartments & Land Projects'}
             </h1>
             <p className="text-xs sm:text-sm text-emerald-200 leading-relaxed">
               {lang === 'bn'
-                ? 'উত্তর বাড্ডার ইস্টার্ন রোডে শতভাগ রাজউক অনুমোদিত ও সাব-কবলা রেজিস্ট্রেশনকৃত আধুনিক ফ্ল্যাট।'
-                : 'Choose your desired apartment in prime North Badda locations. Enjoy 35-40% cost reduction under transparent land-share models.'}
+                ? 'বিভিন্ন প্রাইম লোকেশনে শতভাগ রাজউক অনুমোদিত ফ্ল্যাট ও নির্ভেজাল সাব-কবলা জমি ও প্লট প্রকল্প দেখুন।'
+                : 'Explore modern apartments, transparent land-share flats, and verified residential or commercial land plots across prime locations.'}
             </p>
           </div>
           {/* Decorative Building silhouette */}
@@ -110,6 +111,7 @@ export default function ProjectsPage() {
               >
                 <option value="All">{lang === 'bn' ? 'সকল ক্যাটাগরি' : 'All Categories'}</option>
                 <option value="Land Share Flats">Land Share Flats</option>
+                <option value="Land Projects">Land Projects / Plots</option>
                 <option value="Ready Flats">Ready Flats</option>
                 <option value="Upcoming Projects">Upcoming Projects</option>
               </select>
@@ -123,9 +125,11 @@ export default function ProjectsPage() {
                 className="w-full md:w-36 px-3 py-2.5 text-xs font-semibold rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-600"
               >
                 <option value="All">{lang === 'bn' ? 'সকল স্ট্যাটাস' : 'All Status'}</option>
+                <option value="Available">Available</option>
                 <option value="Ongoing">Ongoing</option>
                 <option value="Upcoming">Upcoming</option>
                 <option value="Ready">Ready</option>
+                <option value="Sold Out">Sold Out</option>
               </select>
             </div>
 
