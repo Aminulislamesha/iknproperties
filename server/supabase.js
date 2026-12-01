@@ -1,6 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 
-const SUPABASE_URL = (process.env.SUPABASE_URL || '').trim();
+const RAW_SUPABASE_URL = (process.env.SUPABASE_URL || '').trim();
+const SUPABASE_URL = RAW_SUPABASE_URL
+  .replace(/\/rest\/v1\/?$/i, '')
+  .replace(/\/+$/, '');
 const SUPABASE_SERVICE_ROLE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
 export const STORAGE_BUCKET = (process.env.SUPABASE_BUCKET || 'ikn-uploads').trim();
 export const STORE_TABLE = 'ikn_store';

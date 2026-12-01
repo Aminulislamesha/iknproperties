@@ -7,5 +7,9 @@ CREATE TABLE IF NOT EXISTS public.ikn_store (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Keep RLS enabled (the backend connects securely using SUPABASE_SERVICE_ROLE_KEY)
+-- Keep RLS enabled so public/browser clients cannot access private admin/leads data
 ALTER TABLE public.ikn_store ENABLE ROW LEVEL SECURITY;
+
+-- Grant full access to the backend service_role key
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT ALL ON TABLE public.ikn_store TO service_role;
