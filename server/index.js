@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import path from 'path';
@@ -6,7 +7,8 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import multer from 'multer';
 import { fileURLToPath } from 'url';
-import { getDb, saveDb } from './db.js';
+import { initDb, getDb, saveDb } from './db.js';
+import { isSupabaseEnabled, uploadToSupabaseStorage, supabase, STORE_TABLE } from './supabase.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -46,20 +48,38 @@ const authenticateToken = (req, res, next) => {
 };
 
 // ================= FILE UPLOAD CONFIG & ROUTES =================
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, UPLOADS_DIR);
-  },
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase();
-    const cleanName = path.basename(file.originalname, ext).replace(/[^a-zA-Z0-9_-]/g, '_');
-    const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-    cb(null, `${cleanName}-${uniqueSuffix}${ext}`);
+const buildUniqueFilename = (originalName = 'image.jpg', fallbackExt = '') => {
+  const rawExt = path.extname(originalName).toLowerCase();
+  const ext = rawExt || fallbackExt || '.jpg';
+  const cleanName = path
+    .basename(originalName, rawExt)
+    .replace(/[^a-zA-Z0-9_-]/g, '_') || 'image';
+  const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
+  return `${cleanName}-${uniqueSuffix}${ext}`;
+};
+
+const saveUploadedBuffer = async (buffer, originalName, mimetype = 'image/jpeg') => {
+  let fallbackExt = '.jpg';
+  if (mimetype.includes('png')) fallbackExt = '.png';
+  else if (mimetype.includes('webp')) fallbackExt = '.webp';
+  else if (mimetype.includes('gif')) fallbackExt = '.gif';
+  else if (mimetype.includes('svg')) fallbackExt = '.svg';
+
+  const filename = buildUniqueFilename(originalName, fallbackExt);
+
+  if (isSupabaseEnabled()) {
+    const publicUrl = await uploadToSupabaseStorage(buffer, filename, mimetype);
+    return { url: publicUrl, filename, storage: 'supabase' };
   }
-});
+
+  // Local fallback if Supabase env vars are not configured
+  const filePath = path.join(UPLOADS_DIR, filename);
+  fs.writeFileSync(filePath, buffer);
+  return { url: `/uploads/${filename}`, filename, storage: 'local' };
+};
 
 const upload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 25 * 1024 * 1024 }, // 25MB max
   fileFilter: (req, file, cb) => {
     const allowedExts = /jpeg|jpg|png|webp|gif|svg|avif/;
@@ -74,7 +94,7 @@ const upload = multer({
 
 // Single image upload
 app.post('/api/upload', authenticateToken, (req, res) => {
-  upload.single('image')(req, res, (err) => {
+  upload.single('image')(req, res, async (err) => {
     if (err instanceof multer.MulterError) {
       return res.status(400).json({ error: `Upload error: ${err.message}` });
     } else if (err) {
@@ -83,19 +103,29 @@ app.post('/api/upload', authenticateToken, (req, res) => {
     if (!req.file) {
       return res.status(400).json({ error: 'No image file was received.' });
     }
-    const fileUrl = `/uploads/${req.file.filename}`;
-    res.json({
-      message: 'Image uploaded successfully',
-      url: fileUrl,
-      filename: req.file.filename,
-      size: req.file.size
-    });
+    try {
+      const saved = await saveUploadedBuffer(
+        req.file.buffer,
+        req.file.originalname,
+        req.file.mimetype
+      );
+      res.json({
+        message: 'Image uploaded successfully',
+        url: saved.url,
+        filename: saved.filename,
+        size: req.file.size,
+        storage: saved.storage
+      });
+    } catch (uploadErr) {
+      console.error('Upload error:', uploadErr);
+      res.status(500).json({ error: uploadErr.message || 'Failed to save uploaded image.' });
+    }
   });
 });
 
 // Multiple images upload (for project detail galleries)
 app.post('/api/upload/multiple', authenticateToken, (req, res) => {
-  upload.array('images', 25)(req, res, (err) => {
+  upload.array('images', 25)(req, res, async (err) => {
     if (err instanceof multer.MulterError) {
       return res.status(400).json({ error: `Upload error: ${err.message}` });
     } else if (err) {
@@ -104,21 +134,32 @@ app.post('/api/upload/multiple', authenticateToken, (req, res) => {
     if (!req.files || req.files.length === 0) {
       return res.status(400).json({ error: 'No image files were received.' });
     }
-    const files = req.files.map(f => ({
-      url: `/uploads/${f.filename}`,
-      filename: f.filename,
-      size: f.size
-    }));
-    res.json({
-      message: `${req.files.length} images uploaded successfully`,
-      urls: files.map(f => f.url),
-      files
-    });
+    try {
+      const files = await Promise.all(
+        req.files.map(async (f) => {
+          const saved = await saveUploadedBuffer(f.buffer, f.originalname, f.mimetype);
+          return {
+            url: saved.url,
+            filename: saved.filename,
+            size: f.size,
+            storage: saved.storage
+          };
+        })
+      );
+      res.json({
+        message: `${req.files.length} images uploaded successfully`,
+        urls: files.map(f => f.url),
+        files
+      });
+    } catch (uploadErr) {
+      console.error('Multiple upload error:', uploadErr);
+      res.status(500).json({ error: uploadErr.message || 'Failed to upload gallery images.' });
+    }
   });
 });
 
 // Base64 upload fallback
-app.post('/api/upload/base64', authenticateToken, (req, res) => {
+app.post('/api/upload/base64', authenticateToken, async (req, res) => {
   const { data, filename } = req.body;
   if (!data) {
     return res.status(400).json({ error: 'No base64 image data provided.' });
@@ -132,28 +173,50 @@ app.post('/api/upload/base64', authenticateToken, (req, res) => {
     const buffer = Buffer.from(matches[2], 'base64');
     let ext = mimeType.split('/')[1] || 'jpg';
     if (ext === 'jpeg') ext = 'jpg';
-    const cleanName = (filename || 'image').replace(/[^a-zA-Z0-9_-]/g, '_');
-    const safeFilename = `${cleanName}-${Date.now()}.${ext}`;
-    const filePath = path.join(UPLOADS_DIR, safeFilename);
-    fs.writeFileSync(filePath, buffer);
+    const base = (filename || 'image').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const saved = await saveUploadedBuffer(buffer, `${base}.${ext}`, mimeType);
     res.json({
       message: 'Image uploaded successfully',
-      url: `/uploads/${safeFilename}`,
-      filename: safeFilename
+      url: saved.url,
+      filename: saved.filename,
+      storage: saved.storage
     });
   } catch (err) {
-    res.status(500).json({ error: 'Failed to save base64 image.' });
+    console.error('Base64 upload error:', err);
+    res.status(500).json({ error: err.message || 'Failed to save base64 image.' });
   }
 });
 
+// ================= HEALTH & KEEP-ALIVE ROUTE =================
+app.get('/api/health', async (req, res) => {
+  const supabaseConfigured = isSupabaseEnabled();
+  let supabaseConnected = false;
+
+  if (supabaseConfigured && supabase) {
+    try {
+      const { error } = await supabase.from(STORE_TABLE).select('key').limit(1);
+      supabaseConnected = !error;
+    } catch {
+      supabaseConnected = false;
+    }
+  }
+
+  res.json({
+    ok: true,
+    storage: supabaseConfigured ? 'supabase' : 'local',
+    supabaseConnected,
+    timestamp: new Date().toISOString()
+  });
+});
+
 // ================= AUTH ROUTES =================
-app.post('/api/auth/login', (req, res) => {
+app.post('/api/auth/login', async (req, res) => {
   const { username, password } = req.body;
   if (!username || !password) {
     return res.status(400).json({ error: 'Please enter username and password.' });
   }
 
-  const db = getDb();
+  const db = await getDb();
   const user = db.users.find(u => u.username.toLowerCase() === username.toLowerCase());
 
   if (!user) {
@@ -178,8 +241,8 @@ app.post('/api/auth/login', (req, res) => {
   });
 });
 
-app.get('/api/auth/me', authenticateToken, (req, res) => {
-  const db = getDb();
+app.get('/api/auth/me', authenticateToken, async (req, res) => {
+  const db = await getDb();
   const user = db.users.find(u => u.id === req.user.id);
   if (!user) {
     return res.status(404).json({ error: 'User not found.' });
@@ -189,13 +252,13 @@ app.get('/api/auth/me', authenticateToken, (req, res) => {
   });
 });
 
-app.post('/api/auth/change-password', authenticateToken, (req, res) => {
+app.post('/api/auth/change-password', authenticateToken, async (req, res) => {
   const { currentPassword, newPassword } = req.body;
   if (!currentPassword || !newPassword) {
     return res.status(400).json({ error: 'Please provide both current and new password.' });
   }
 
-  const db = getDb();
+  const db = await getDb(true);
   const userIndex = db.users.findIndex(u => u.id === req.user.id);
   if (userIndex === -1) {
     return res.status(404).json({ error: 'User not found.' });
@@ -207,52 +270,52 @@ app.post('/api/auth/change-password', authenticateToken, (req, res) => {
   }
 
   db.users[userIndex].password = bcrypt.hashSync(newPassword, 10);
-  saveDb(db);
+  await saveDb(db);
 
   res.json({ message: 'Password changed successfully.' });
 });
 
 // ================= SETTINGS ROUTES =================
-app.get('/api/settings', (req, res) => {
-  const db = getDb();
+app.get('/api/settings', async (req, res) => {
+  const db = await getDb();
   res.json(db.settings);
 });
 
-app.put('/api/settings', authenticateToken, (req, res) => {
-  const db = getDb();
+app.put('/api/settings', authenticateToken, async (req, res) => {
+  const db = await getDb(true);
   db.settings = { ...db.settings, ...req.body };
-  saveDb(db);
+  await saveDb(db);
   res.json({ message: 'Settings updated successfully', settings: db.settings });
 });
 
-app.get('/api/settings/seo', (req, res) => {
-  const db = getDb();
+app.get('/api/settings/seo', async (req, res) => {
+  const db = await getDb();
   res.json(db.settings.seo || {});
 });
 
-app.put('/api/settings/seo', authenticateToken, (req, res) => {
-  const db = getDb();
+app.put('/api/settings/seo', authenticateToken, async (req, res) => {
+  const db = await getDb(true);
   db.settings.seo = { ...(db.settings.seo || {}), ...req.body };
-  saveDb(db);
+  await saveDb(db);
   res.json({ message: 'SEO settings updated successfully', seo: db.settings.seo });
 });
 
 // ================= SLIDERS ROUTES =================
-app.get('/api/sliders', (req, res) => {
-  const db = getDb();
+app.get('/api/sliders', async (req, res) => {
+  const db = await getDb();
   res.json(db.sliders || []);
 });
 
-app.put('/api/sliders', authenticateToken, (req, res) => {
-  const db = getDb();
+app.put('/api/sliders', authenticateToken, async (req, res) => {
+  const db = await getDb(true);
   db.sliders = req.body;
-  saveDb(db);
+  await saveDb(db);
   res.json({ message: 'Sliders updated successfully', sliders: db.sliders });
 });
 
 // ================= PROJECTS ROUTES =================
-app.get('/api/projects', (req, res) => {
-  const db = getDb();
+app.get('/api/projects', async (req, res) => {
+  const db = await getDb();
   const { status, category } = req.query;
   let list = db.projects || [];
   if (status) {
@@ -264,8 +327,8 @@ app.get('/api/projects', (req, res) => {
   res.json(list);
 });
 
-app.get('/api/projects/:idOrSlug', (req, res) => {
-  const db = getDb();
+app.get('/api/projects/:idOrSlug', async (req, res) => {
+  const db = await getDb();
   const { idOrSlug } = req.params;
   const project = (db.projects || []).find(p => p.id === idOrSlug || p.slug === idOrSlug);
   if (!project) {
@@ -274,8 +337,8 @@ app.get('/api/projects/:idOrSlug', (req, res) => {
   res.json(project);
 });
 
-app.post('/api/projects', authenticateToken, (req, res) => {
-  const db = getDb();
+app.post('/api/projects', authenticateToken, async (req, res) => {
+  const db = await getDb(true);
   const newProject = {
     id: `proj-${Date.now()}`,
     slug: (req.body.title || 'project').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
@@ -284,32 +347,32 @@ app.post('/api/projects', authenticateToken, (req, res) => {
   };
   db.projects = db.projects || [];
   db.projects.unshift(newProject);
-  saveDb(db);
+  await saveDb(db);
   res.status(201).json({ message: 'Project created successfully', project: newProject });
 });
 
-app.put('/api/projects/:id', authenticateToken, (req, res) => {
-  const db = getDb();
+app.put('/api/projects/:id', authenticateToken, async (req, res) => {
+  const db = await getDb(true);
   const index = (db.projects || []).findIndex(p => p.id === req.params.id);
   if (index === -1) {
     return res.status(404).json({ error: 'Project not found.' });
   }
   db.projects[index] = { ...db.projects[index], ...req.body, updatedAt: new Date().toISOString() };
-  saveDb(db);
+  await saveDb(db);
   res.json({ message: 'Project updated successfully', project: db.projects[index] });
 });
 
-app.delete('/api/projects/:id', authenticateToken, (req, res) => {
-  const db = getDb();
+app.delete('/api/projects/:id', authenticateToken, async (req, res) => {
+  const db = await getDb(true);
   const filtered = (db.projects || []).filter(p => p.id !== req.params.id);
   db.projects = filtered;
-  saveDb(db);
+  await saveDb(db);
   res.json({ message: 'Project deleted successfully' });
 });
 
 // ================= PROGRESS ROUTES =================
-app.get('/api/progress', (req, res) => {
-  const db = getDb();
+app.get('/api/progress', async (req, res) => {
+  const db = await getDb();
   const { projectId } = req.query;
   let list = db.progressUpdates || [];
   if (projectId) {
@@ -318,8 +381,8 @@ app.get('/api/progress', (req, res) => {
   res.json(list);
 });
 
-app.post('/api/progress', authenticateToken, (req, res) => {
-  const db = getDb();
+app.post('/api/progress', authenticateToken, async (req, res) => {
+  const db = await getDb(true);
   const newUpdate = {
     id: `prog-${Date.now()}`,
     createdAt: new Date().toISOString(),
@@ -336,12 +399,12 @@ app.post('/api/progress', authenticateToken, (req, res) => {
     }
   }
 
-  saveDb(db);
+  await saveDb(db);
   res.status(201).json({ message: 'Progress update recorded', progress: newUpdate });
 });
 
-app.put('/api/progress/:id', authenticateToken, (req, res) => {
-  const db = getDb();
+app.put('/api/progress/:id', authenticateToken, async (req, res) => {
+  const db = await getDb(true);
   const index = (db.progressUpdates || []).findIndex(p => p.id === req.params.id);
   if (index === -1) {
     return res.status(404).json({ error: 'Progress milestone not found.' });
@@ -361,30 +424,30 @@ app.put('/api/progress/:id', authenticateToken, (req, res) => {
     }
   }
 
-  saveDb(db);
+  await saveDb(db);
   res.json({ message: 'Progress milestone updated successfully', progress: db.progressUpdates[index] });
 });
 
-app.delete('/api/progress/:id', authenticateToken, (req, res) => {
-  const db = getDb();
+app.delete('/api/progress/:id', authenticateToken, async (req, res) => {
+  const db = await getDb(true);
   db.progressUpdates = (db.progressUpdates || []).filter(p => p.id !== req.params.id);
-  saveDb(db);
+  await saveDb(db);
   res.json({ message: 'Progress update deleted' });
 });
 
 // ================= LEADS & INQUIRIES ROUTES =================
-app.get('/api/leads', authenticateToken, (req, res) => {
-  const db = getDb();
+app.get('/api/leads', authenticateToken, async (req, res) => {
+  const db = await getDb();
   res.json(db.leads || []);
 });
 
-app.post('/api/leads', (req, res) => {
+app.post('/api/leads', async (req, res) => {
   const { name, phone, email, project, serviceType, message } = req.body;
   if (!name || !phone) {
     return res.status(400).json({ error: 'Name and phone number are required.' });
   }
 
-  const db = getDb();
+  const db = await getDb(true);
   const newLead = {
     id: `lead-${Date.now()}`,
     name,
@@ -399,7 +462,7 @@ app.post('/api/leads', (req, res) => {
 
   db.leads = db.leads || [];
   db.leads.unshift(newLead);
-  saveDb(db);
+  await saveDb(db);
 
   res.status(201).json({
     message: 'Thank you! Your inquiry has been received. Our team will contact you shortly.',
@@ -407,32 +470,32 @@ app.post('/api/leads', (req, res) => {
   });
 });
 
-app.put('/api/leads/:id', authenticateToken, (req, res) => {
-  const db = getDb();
+app.put('/api/leads/:id', authenticateToken, async (req, res) => {
+  const db = await getDb(true);
   const idx = (db.leads || []).findIndex(l => l.id === req.params.id);
   if (idx === -1) {
     return res.status(404).json({ error: 'Lead not found.' });
   }
   db.leads[idx] = { ...db.leads[idx], ...req.body, updatedAt: new Date().toISOString() };
-  saveDb(db);
+  await saveDb(db);
   res.json({ message: 'Lead updated successfully', lead: db.leads[idx] });
 });
 
-app.delete('/api/leads/:id', authenticateToken, (req, res) => {
-  const db = getDb();
+app.delete('/api/leads/:id', authenticateToken, async (req, res) => {
+  const db = await getDb(true);
   db.leads = (db.leads || []).filter(l => l.id !== req.params.id);
-  saveDb(db);
+  await saveDb(db);
   res.json({ message: 'Lead deleted successfully' });
 });
 
 // ================= BLOGS ROUTES =================
-app.get('/api/blogs', (req, res) => {
-  const db = getDb();
+app.get('/api/blogs', async (req, res) => {
+  const db = await getDb();
   res.json(db.blogs || []);
 });
 
-app.get('/api/blogs/:idOrSlug', (req, res) => {
-  const db = getDb();
+app.get('/api/blogs/:idOrSlug', async (req, res) => {
+  const db = await getDb();
   const { idOrSlug } = req.params;
   const blog = (db.blogs || []).find(b => b.id === idOrSlug || b.slug === idOrSlug);
   if (!blog) {
@@ -441,8 +504,8 @@ app.get('/api/blogs/:idOrSlug', (req, res) => {
   res.json(blog);
 });
 
-app.post('/api/blogs', authenticateToken, (req, res) => {
-  const db = getDb();
+app.post('/api/blogs', authenticateToken, async (req, res) => {
+  const db = await getDb(true);
   const newBlog = {
     id: `blog-${Date.now()}`,
     slug: (req.body.title || 'post').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
@@ -452,81 +515,81 @@ app.post('/api/blogs', authenticateToken, (req, res) => {
   };
   db.blogs = db.blogs || [];
   db.blogs.unshift(newBlog);
-  saveDb(db);
+  await saveDb(db);
   res.status(201).json({ message: 'Article created successfully', blog: newBlog });
 });
 
-app.put('/api/blogs/:id', authenticateToken, (req, res) => {
-  const db = getDb();
+app.put('/api/blogs/:id', authenticateToken, async (req, res) => {
+  const db = await getDb(true);
   const idx = (db.blogs || []).findIndex(b => b.id === req.params.id);
   if (idx === -1) {
     return res.status(404).json({ error: 'Article not found.' });
   }
   db.blogs[idx] = { ...db.blogs[idx], ...req.body, updatedAt: new Date().toISOString() };
-  saveDb(db);
+  await saveDb(db);
   res.json({ message: 'Article updated successfully', blog: db.blogs[idx] });
 });
 
-app.delete('/api/blogs/:id', authenticateToken, (req, res) => {
-  const db = getDb();
+app.delete('/api/blogs/:id', authenticateToken, async (req, res) => {
+  const db = await getDb(true);
   db.blogs = (db.blogs || []).filter(b => b.id !== req.params.id);
-  saveDb(db);
+  await saveDb(db);
   res.json({ message: 'Article deleted successfully' });
 });
 
 // ================= TESTIMONIALS ROUTES =================
-app.get('/api/testimonials', (req, res) => {
-  const db = getDb();
+app.get('/api/testimonials', async (req, res) => {
+  const db = await getDb();
   res.json(db.testimonials || []);
 });
 
-app.post('/api/testimonials', authenticateToken, (req, res) => {
-  const db = getDb();
+app.post('/api/testimonials', authenticateToken, async (req, res) => {
+  const db = await getDb(true);
   const newTestimonial = {
     id: `test-${Date.now()}`,
     ...req.body
   };
   db.testimonials = db.testimonials || [];
   db.testimonials.unshift(newTestimonial);
-  saveDb(db);
+  await saveDb(db);
   res.status(201).json({ message: 'Testimonial added', testimonial: newTestimonial });
 });
 
-app.delete('/api/testimonials/:id', authenticateToken, (req, res) => {
-  const db = getDb();
+app.delete('/api/testimonials/:id', authenticateToken, async (req, res) => {
+  const db = await getDb(true);
   db.testimonials = (db.testimonials || []).filter(t => t.id !== req.params.id);
-  saveDb(db);
+  await saveDb(db);
   res.json({ message: 'Testimonial deleted' });
 });
 
 // ================= FAQS ROUTES =================
-app.get('/api/faqs', (req, res) => {
-  const db = getDb();
+app.get('/api/faqs', async (req, res) => {
+  const db = await getDb();
   res.json(db.faqs || []);
 });
 
-app.post('/api/faqs', authenticateToken, (req, res) => {
-  const db = getDb();
+app.post('/api/faqs', authenticateToken, async (req, res) => {
+  const db = await getDb(true);
   const newFaq = {
     id: `faq-${Date.now()}`,
     ...req.body
   };
   db.faqs = db.faqs || [];
   db.faqs.push(newFaq);
-  saveDb(db);
+  await saveDb(db);
   res.status(201).json({ message: 'FAQ added', faq: newFaq });
 });
 
-app.delete('/api/faqs/:id', authenticateToken, (req, res) => {
-  const db = getDb();
+app.delete('/api/faqs/:id', authenticateToken, async (req, res) => {
+  const db = await getDb(true);
   db.faqs = (db.faqs || []).filter(f => f.id !== req.params.id);
-  saveDb(db);
+  await saveDb(db);
   res.json({ message: 'FAQ deleted' });
 });
 
 // ================= STATS / DASHBOARD METRICS =================
-app.get('/api/admin/metrics', authenticateToken, (req, res) => {
-  const db = getDb();
+app.get('/api/admin/metrics', authenticateToken, async (req, res) => {
+  const db = await getDb();
   const totalProjects = (db.projects || []).length;
   const totalLeads = (db.leads || []).length;
   const newLeads = (db.leads || []).filter(l => l.status === 'New').length;
@@ -539,13 +602,14 @@ app.get('/api/admin/metrics', authenticateToken, (req, res) => {
     newLeads,
     totalBlogs,
     totalUpdates,
+    storageMode: isSupabaseEnabled() ? 'supabase' : 'local',
     recentLeads: (db.leads || []).slice(0, 5)
   });
 });
 
 // ================= DYNAMIC SITEMAP.XML GENERATOR =================
-app.get('/sitemap.xml', (req, res) => {
-  const db = getDb();
+app.get('/sitemap.xml', async (req, res) => {
+  const db = await getDb();
   const baseUrl = 'https://iknproperties.com';
   const today = new Date().toISOString().split('T')[0];
 
@@ -650,4 +714,6 @@ if (fs.existsSync(DIST_DIR)) {
 // Start Server
 app.listen(PORT, () => {
   console.log(`IKN Properties Server running smoothly on http://localhost:${PORT}`);
+  console.log(`Storage Mode: ${isSupabaseEnabled() ? 'Supabase (Persistent Cloud DB & Storage)' : 'Local JSON Fallback (db.json)'}`);
+  initDb().catch((err) => console.error('Initial DB setup warning:', err.message));
 });

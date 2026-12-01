@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import bcrypt from 'bcryptjs';
 import { fileURLToPath } from 'url';
+import { supabase, isSupabaseEnabled, ensureStorageBucket, STORE_TABLE } from './supabase.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -491,27 +492,199 @@ Ensure deep soil test borings were conducted and certified by qualified structur
   ]
 };
 
-// Database helper functions
-export const getDb = () => {
+const STORE_KEYS = [
+  'users',
+  'settings',
+  'sliders',
+  'projects',
+  'progressUpdates',
+  'leads',
+  'blogs',
+  'testimonials',
+  'faqs'
+];
+
+const clone = (obj) => JSON.parse(JSON.stringify(obj));
+
+const readLocalDbFile = () => {
   try {
     if (!fs.existsSync(DB_FILE)) {
       fs.writeFileSync(DB_FILE, JSON.stringify(initialData, null, 2), 'utf8');
-      return initialData;
+      return clone(initialData);
     }
     const data = fs.readFileSync(DB_FILE, 'utf8');
     return JSON.parse(data);
   } catch (err) {
-    console.error('Error reading DB file, returning initialData:', err);
-    return initialData;
+    console.error('Error reading local DB file, returning initialData:', err);
+    return clone(initialData);
   }
 };
 
-export const saveDb = (data) => {
+const writeLocalDbFile = (data) => {
   try {
     fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), 'utf8');
     return true;
   } catch (err) {
-    console.error('Error saving DB file:', err);
+    console.error('Error saving local DB file:', err);
+    return false;
+  }
+};
+
+let cachedDb = null;
+let cacheTimestamp = 0;
+let initPromise = null;
+let missingTableWarned = false;
+const CACHE_TTL_MS = 2000;
+
+const rowsToDbObject = (rows, fallback) => {
+  const result = clone(fallback);
+  for (const row of rows || []) {
+    if (row && row.key) {
+      result[row.key] = row.value;
+    }
+  }
+  return result;
+};
+
+const dbObjectToRows = (data) => {
+  const now = new Date().toISOString();
+  return STORE_KEYS.filter((k) => data[k] !== undefined).map((key) => ({
+    key,
+    value: data[key],
+    updated_at: now
+  }));
+};
+
+/**
+ * Initializes Supabase Storage bucket & seeds `ikn_store` if empty.
+ */
+export const initDb = async () => {
+  if (!isSupabaseEnabled()) {
+    cachedDb = readLocalDbFile();
+    cacheTimestamp = Date.now();
+    return cachedDb;
+  }
+
+  if (initPromise) return initPromise;
+
+  initPromise = (async () => {
+    try {
+      await ensureStorageBucket();
+
+      const { data: rows, error } = await supabase
+        .from(STORE_TABLE)
+        .select('key, value');
+
+      if (error) {
+        if (!missingTableWarned) {
+          missingTableWarned = true;
+          console.error(
+            `[Supabase] Error reading table "${STORE_TABLE}": ${error.message}. ` +
+              `Make sure you ran the setup SQL in Supabase SQL Editor. Falling back to local db.json.`
+          );
+        }
+        cachedDb = readLocalDbFile();
+        cacheTimestamp = Date.now();
+        return cachedDb;
+      }
+
+      if (!rows || rows.length === 0) {
+        console.log('[Supabase] Empty ikn_store detected — seeding initial website data...');
+        const seed = readLocalDbFile();
+        const seedRows = dbObjectToRows(seed);
+        const { error: upsertErr } = await supabase
+          .from(STORE_TABLE)
+          .upsert(seedRows, { onConflict: 'key' });
+
+        if (upsertErr) {
+          console.error('[Supabase] Seed upsert failed:', upsertErr.message);
+        } else {
+          console.log('[Supabase] Successfully seeded initial website data.');
+        }
+        cachedDb = seed;
+        cacheTimestamp = Date.now();
+        return cachedDb;
+      }
+
+      cachedDb = rowsToDbObject(rows, initialData);
+      cacheTimestamp = Date.now();
+      return cachedDb;
+    } catch (err) {
+      console.error('[Supabase] initDb error:', err.message);
+      cachedDb = readLocalDbFile();
+      cacheTimestamp = Date.now();
+      return cachedDb;
+    } finally {
+      initPromise = null;
+    }
+  })();
+
+  return initPromise;
+};
+
+// Database helper functions (async for Supabase Postgres, with automatic local JSON fallback)
+export const getDb = async (forceRefresh = false) => {
+  if (!isSupabaseEnabled()) {
+    return readLocalDbFile();
+  }
+
+  const now = Date.now();
+  if (!forceRefresh && cachedDb && now - cacheTimestamp < CACHE_TTL_MS) {
+    return clone(cachedDb);
+  }
+
+  try {
+    const { data: rows, error } = await supabase
+      .from(STORE_TABLE)
+      .select('key, value');
+
+    if (error) {
+      if (!missingTableWarned) {
+        missingTableWarned = true;
+        console.error(`[Supabase] getDb error on "${STORE_TABLE}": ${error.message}`);
+      }
+      return cachedDb ? clone(cachedDb) : readLocalDbFile();
+    }
+
+    if (!rows || rows.length === 0) {
+      return await initDb();
+    }
+
+    cachedDb = rowsToDbObject(rows, initialData);
+    cacheTimestamp = Date.now();
+    return clone(cachedDb);
+  } catch (err) {
+    console.error('[Supabase] getDb exception:', err.message);
+    return cachedDb ? clone(cachedDb) : readLocalDbFile();
+  }
+};
+
+export const saveDb = async (data) => {
+  cachedDb = clone(data);
+  cacheTimestamp = Date.now();
+
+  if (!isSupabaseEnabled()) {
+    return writeLocalDbFile(data);
+  }
+
+  try {
+    const rows = dbObjectToRows(data);
+    const { error } = await supabase
+      .from(STORE_TABLE)
+      .upsert(rows, { onConflict: 'key' });
+
+    if (error) {
+      console.error('[Supabase] saveDb error:', error.message);
+      writeLocalDbFile(data);
+      return false;
+    }
+
+    // Keep local file synced when running locally
+    writeLocalDbFile(data);
+    return true;
+  } catch (err) {
+    console.error('[Supabase] saveDb exception:', err.message);
+    writeLocalDbFile(data);
     return false;
   }
 };

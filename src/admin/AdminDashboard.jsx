@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Building, Users, HardHat, BookOpen, Plus, ArrowRight, CheckCircle, Clock } from 'lucide-react';
+import { Building, Users, HardHat, BookOpen, Plus, ArrowRight, CheckCircle, Clock, Database } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
 
@@ -98,9 +98,22 @@ export default function AdminDashboard() {
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
             Dashboard Overview
           </h1>
-          <p className="text-xs text-slate-500">
-            Welcome to IKN Properties administrative control panel.
-          </p>
+          <div className="flex flex-wrap items-center gap-2 mt-1">
+            <p className="text-xs text-slate-500">
+              Welcome to IKN Properties administrative control panel.
+            </p>
+            {metrics?.storageMode === 'supabase' ? (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                <Database className="w-3 h-3" />
+                Supabase Cloud Persistent
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                <Database className="w-3 h-3" />
+                Local Storage Mode
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="flex items-center gap-3">
