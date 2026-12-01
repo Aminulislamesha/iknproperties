@@ -12,10 +12,11 @@ export default function ProjectsPage() {
   const [loading, setLoading] = useState(true);
 
   // Filters
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(searchParams.get('location') || '');
   const [categoryFilter, setCategoryFilter] = useState(searchParams.get('category') || 'All');
   const [statusFilter, setStatusFilter] = useState('All');
   const [bedFilter, setBedFilter] = useState('All');
+  const [budgetFilter, setBudgetFilter] = useState(searchParams.get('budget') || '');
 
   useEffect(() => {
     fetch('/api/projects')
@@ -35,13 +36,15 @@ export default function ProjectsPage() {
     setCategoryFilter('All');
     setStatusFilter('All');
     setBedFilter('All');
+    setBudgetFilter('');
   };
 
   const filteredProjects = projects.filter(p => {
     const matchesSearch =
       p.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.location.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (p.titleBn && p.titleBn.includes(searchQuery));
+      (p.titleBn && p.titleBn.includes(searchQuery)) ||
+      (p.locationBn && p.locationBn.includes(searchQuery));
 
     const matchesCategory =
       categoryFilter === 'All' ||
@@ -53,7 +56,20 @@ export default function ProjectsPage() {
     const matchesBed =
       bedFilter === 'All' || (!isLandProject(p) && p.bedrooms === Number(bedFilter));
 
-    return matchesSearch && matchesCategory && matchesStatus && matchesBed;
+    const price = Number(p.estimatedTotalCost || p.landSharePrice || 0);
+    const sharePrice = Number(p.landSharePrice || 0);
+    let matchesBudget = true;
+    if (budgetFilter === 'under-25') {
+      matchesBudget = (sharePrice > 0 ? sharePrice : price) <= 2500000;
+    } else if (budgetFilter === '25-50') {
+      matchesBudget = price >= 2500000 && price <= 5000000;
+    } else if (budgetFilter === '50-100') {
+      matchesBudget = price > 5000000 && price <= 10000000;
+    } else if (budgetFilter === '100+') {
+      matchesBudget = price > 10000000;
+    }
+
+    return matchesSearch && matchesCategory && matchesStatus && matchesBed && matchesBudget;
   });
 
   return (
