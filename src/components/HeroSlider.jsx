@@ -20,8 +20,9 @@ export default function HeroSlider() {
     fetch('/api/sliders')
       .then(res => res.json())
       .then(data => {
-        if (data && data.length > 0) {
-          setSliders(data);
+        if (Array.isArray(data) && data.length > 0) {
+          const activeSlides = data.filter(s => s.active !== false);
+          setSliders(activeSlides.length > 0 ? activeSlides : data);
         }
       })
       .catch(err => console.error('Error fetching sliders:', err));
@@ -59,7 +60,7 @@ export default function HeroSlider() {
       {/* Background Image with Cinematic Dark Gradient Overlay */}
       <div
         className="absolute inset-0 bg-cover bg-center transition-all duration-1000 transform scale-105"
-        style={{ backgroundImage: `url(${slide.bgImage})` }}
+        style={{ backgroundImage: `url("${slide.bgImage}")` }}
       >
         <div className="absolute inset-0 bg-gradient-to-r from-brandDark/95 via-brandDark/80 to-transparent"></div>
         <div className="absolute inset-0 bg-gradient-to-t from-brandDark via-transparent to-brandDark/40"></div>
