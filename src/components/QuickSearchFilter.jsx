@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, MapPin, Building, DollarSign } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { isLandProject } from './ProjectCard';
+import { getDynamicBudgetOptions } from '../utils/projectFilters';
 
 export default function QuickSearchFilter() {
   const { lang } = useApp();
@@ -19,7 +21,29 @@ export default function QuickSearchFilter() {
       .catch(err => console.error(err));
   }, []);
 
-  // Build unique locations dynamically from active projects in the database
+  // Build unique categories dynamically from projects in DB
+  const categories = useMemo(() => {
+    const seen = new Set();
+    const list = [];
+    let hasLand = false;
+
+    for (const p of projects) {
+      if (isLandProject(p)) hasLand = true;
+      const cat = (p.category || '').trim();
+      if (cat && !seen.has(cat)) {
+        seen.add(cat);
+        list.push(cat);
+      }
+    }
+
+    if (hasLand && !seen.has('Land Projects')) {
+      list.push('Land Projects');
+    }
+
+    return list;
+  }, [projects]);
+
+  // Build unique locations dynamically from active projects in DB
   const locations = useMemo(() => {
     const seen = new Set();
     const list = [];
@@ -34,6 +58,11 @@ export default function QuickSearchFilter() {
       }
     }
     return list;
+  }, [projects, lang]);
+
+  // Build budget ranges dynamically based on actual project prices in DB
+  const budgetOptions = useMemo(() => {
+    return getDynamicBudgetOptions(projects, lang);
   }, [projects, lang]);
 
   const handleSearchSubmit = (e) => {
@@ -51,7 +80,7 @@ export default function QuickSearchFilter() {
         onSubmit={handleSearchSubmit}
         className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl p-4 sm:p-6 border border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 items-end"
       >
-        {/* Property Type Dropdown */}
+        {/* Dynamic Property Category Dropdown */}
         <div>
           <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5 flex items-center gap-1.5">
             <Building className="w-3.5 h-3.5 text-primary-600" />
@@ -61,13 +90,14 @@ export default function QuickSearchFilter() {
             <select
               value={filterType}
               onChange={(e) => setFilterType(e.target.value)}
-              className="w-full px-3.5 py-3 text-xs sm:text-sm font-semibold rounded-xl border border-slate-200 bg-slate-50 hover:bg-white focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-600 appearance-none transition cursor-pointer text-slate-800"
+              className="w-full px-3.5 py-3 text-xs sm:text-sm font-semibold rounded-xl border border-slate-200 bg-slate-50 hover:bg-white focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-600 appearance-none transition cursor-pointer text-slate-800 pr-8"
             >
               <option value="All">{lang === 'bn' ? 'সকল প্রকল্প (All)' : 'All Categories'}</option>
-              <option value="Land Share Flats">Land Share Flats (জমি শেয়ার)</option>
-              <option value="Land Projects">Land Projects / Plots (জমি ও প্লট)</option>
-              <option value="Ready Flats">Ready Flats (রেডি ফ্ল্যাট)</option>
-              <option value="Upcoming Projects">Upcoming (আসন্ন প্রকল্প)</option>
+              {categories.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
             </select>
             <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 text-xs">
               ▼
@@ -75,7 +105,7 @@ export default function QuickSearchFilter() {
           </div>
         </div>
 
-        {/* Dynamic Location Dropdown (populated from projects in DB) */}
+        {/* Dynamic Location Dropdown */}
         <div>
           <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5 flex items-center gap-1.5">
             <MapPin className="w-3.5 h-3.5 text-primary-600" />
@@ -100,7 +130,7 @@ export default function QuickSearchFilter() {
           </div>
         </div>
 
-        {/* Budget Range Dropdown */}
+        {/* Dynamic Budget Range Dropdown */}
         <div>
           <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5 flex items-center gap-1.5">
             <DollarSign className="w-3.5 h-3.5 text-gold-dark" />
@@ -110,13 +140,14 @@ export default function QuickSearchFilter() {
             <select
               value={filterBudget}
               onChange={(e) => setFilterBudget(e.target.value)}
-              className="w-full px-3.5 py-3 text-xs sm:text-sm font-semibold rounded-xl border border-slate-200 bg-slate-50 hover:bg-white focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-600 appearance-none transition cursor-pointer text-slate-800"
+              className="w-full px-3.5 py-3 text-xs sm:text-sm font-semibold rounded-xl border border-slate-200 bg-slate-50 hover:bg-white focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-600 appearance-none transition cursor-pointer text-slate-800 pr-8"
             >
               <option value="">{lang === 'bn' ? 'যেকোনো বাজেট' : 'Any Budget'}</option>
-              <option value="under-25">Under 25 Lakh (Land Share / Booking)</option>
-              <option value="25-50">25 - 50 Lakh BDT</option>
-              <option value="50-100">50 Lakh - 1 Crore BDT</option>
-              <option value="100+">1 Crore+ BDT (Plots & Commercial)</option>
+              {budgetOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
             </select>
             <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-slate-400 text-xs">
               ▼

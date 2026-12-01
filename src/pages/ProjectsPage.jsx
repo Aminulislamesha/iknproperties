@@ -4,6 +4,7 @@ import { Building, Filter, Search, RotateCcw } from 'lucide-react';
 import SEOHead from '../components/SEOHead';
 import ProjectCard, { isLandProject } from '../components/ProjectCard';
 import { useApp } from '../context/AppContext';
+import { matchesBudgetRange, getDynamicBudgetOptions } from '../utils/projectFilters';
 
 export default function ProjectsPage() {
   const { lang } = useApp();
@@ -56,21 +57,12 @@ export default function ProjectsPage() {
     const matchesBed =
       bedFilter === 'All' || (!isLandProject(p) && p.bedrooms === Number(bedFilter));
 
-    const price = Number(p.estimatedTotalCost || p.landSharePrice || 0);
-    const sharePrice = Number(p.landSharePrice || 0);
-    let matchesBudget = true;
-    if (budgetFilter === 'under-25') {
-      matchesBudget = (sharePrice > 0 ? sharePrice : price) <= 2500000;
-    } else if (budgetFilter === '25-50') {
-      matchesBudget = price >= 2500000 && price <= 5000000;
-    } else if (budgetFilter === '50-100') {
-      matchesBudget = price > 5000000 && price <= 10000000;
-    } else if (budgetFilter === '100+') {
-      matchesBudget = price > 10000000;
-    }
+    const matchesBudget = matchesBudgetRange(p, budgetFilter);
 
     return matchesSearch && matchesCategory && matchesStatus && matchesBed && matchesBudget;
   });
+
+  const dynamicBudgetOptions = getDynamicBudgetOptions(projects, lang);
 
   return (
     <div className="bg-slate-50 min-h-screen py-12">
@@ -128,8 +120,26 @@ export default function ProjectsPage() {
                 <option value="All">{lang === 'bn' ? 'সকল ক্যাটাগরি' : 'All Categories'}</option>
                 <option value="Land Share Flats">Land Share Flats</option>
                 <option value="Land Projects">Land Projects / Plots</option>
+                <option value="Residential Plot">Residential Plot</option>
+                <option value="Commercial Land">Commercial Land</option>
                 <option value="Ready Flats">Ready Flats</option>
                 <option value="Upcoming Projects">Upcoming Projects</option>
+              </select>
+            </div>
+
+            {/* Budget Dropdown */}
+            <div className="w-full md:w-auto">
+              <select
+                value={budgetFilter}
+                onChange={(e) => setBudgetFilter(e.target.value)}
+                className="w-full md:w-44 px-3 py-2.5 text-xs font-semibold rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-600"
+              >
+                <option value="">{lang === 'bn' ? 'যেকোনো বাজেট' : 'Any Budget'}</option>
+                {dynamicBudgetOptions.map(opt => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
 
