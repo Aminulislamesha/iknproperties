@@ -4,7 +4,8 @@ import { ShieldCheck, Award, Users, Percent, ArrowRight, Building2, CheckCircle2
 import SEOHead from '../components/SEOHead';
 import HeroSlider from '../components/HeroSlider';
 import QuickSearchFilter from '../components/QuickSearchFilter';
-import ProjectCard, { isLandProject } from '../components/ProjectCard';
+import ProjectCard from '../components/ProjectCard';
+import { ALL_CATEGORIES, matchesCategoryFilter } from '../utils/projectFilters';
 import FounderSection from '../components/FounderSection';
 import CostCalculator from '../components/CostCalculator';
 import ServicesSection from '../components/ServicesSection';
@@ -33,9 +34,7 @@ export default function HomePage() {
 
   const filteredProjects = activeTab === 'All'
     ? projects
-    : activeTab === 'Land Projects'
-      ? projects.filter(isLandProject)
-      : projects.filter(p => p.category === activeTab || p.status === activeTab);
+    : projects.filter(p => matchesCategoryFilter(p, activeTab) || p.status === activeTab);
 
   return (
     <div className="space-y-0">
@@ -113,7 +112,7 @@ export default function HomePage() {
 
             {/* Category Filter Tabs */}
             <div className="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0">
-              {['All', 'Land Share Flats', 'Ready Flats', 'Land Projects', 'Upcoming Projects'].map((tab) => (
+              {['All', ...ALL_CATEGORIES].map((tab) => (
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}

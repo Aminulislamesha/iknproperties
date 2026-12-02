@@ -176,9 +176,11 @@ export default function InquiryModal() {
                   onChange={e => setFormData({ ...formData, serviceType: e.target.value })}
                   className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-primary-600 focus:border-transparent transition"
                 >
-                  <option value="Land Share Flats">Land Share Flats (জমি শেয়ার)</option>
-                  <option value="Land Projects">Land / Plot Purchase (জমি ও প্লট ক্রয়)</option>
-                  <option value="Ready Flats">Ready Flats (রেডি ফ্ল্যাট)</option>
+                  <option value="Ready Flats (with land share)">Ready Flats (with land share)</option>
+                  <option value="Ready Flats (without land share)">Ready Flats (without land share)</option>
+                  <option value="Upcoming Flats">Upcoming Flats</option>
+                  <option value="Ongoing Flats">Ongoing Flats</option>
+                  <option value="Lands/ Plots">Lands/ Plots</option>
                   <option value="Joint Building Development">Joint Venture (যৌথ নির্মাণ)</option>
                   <option value="Site Visit Booking">Schedule Site Visit (সাইট পরিদর্শন)</option>
                 </select>

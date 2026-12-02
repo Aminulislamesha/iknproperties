@@ -8,7 +8,12 @@ import {
 import SEOHead from '../components/SEOHead';
 import { isLandProject } from '../components/ProjectCard';
 import { useApp } from '../context/AppContext';
-import { formatFlatCondition, getGoogleMapEmbedUrl } from '../utils/projectFilters';
+import {
+  formatFlatCondition,
+  getGoogleMapEmbedUrl,
+  isReadyFlatProject,
+  getNormalizedCategory
+} from '../utils/projectFilters';
 
 export default function ProjectDetailPage() {
   const { slug } = useParams();
@@ -126,7 +131,8 @@ export default function ProjectDetailPage() {
   const otherProjects = allProjects.filter(p => p.slug !== project.slug);
   const isBaddaLocation = (project.location || '').toLowerCase().includes('badda');
   const displayArea = isLand ? (project.landArea || project.apartmentSize) : project.apartmentSize;
-  const isReadyFlat = !isLand && project.category === 'Ready Flats';
+  const isReadyFlat = isReadyFlatProject(project);
+  const displayCategory = getNormalizedCategory(project);
   const embedMapUrl = project.googleMapUrl
     ? getGoogleMapEmbedUrl(project.googleMapUrl, project.location)
     : '';
@@ -166,7 +172,7 @@ export default function ProjectDetailPage() {
                 {project.status}
               </span>
               <span className="px-3 py-1 rounded-md text-xs font-bold bg-emerald-100 text-primary-800">
-                {project.category}
+                {displayCategory}
               </span>
               <span className="px-3 py-1 rounded-md text-xs font-bold bg-amber-100 text-amber-900 border border-amber-200 flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-amber-700" />
@@ -296,7 +302,7 @@ export default function ProjectDetailPage() {
               <h2 className="text-lg font-bold text-slate-900 mb-6 border-b border-slate-100 pb-3 flex items-center justify-between">
                 <span>{lang === 'bn' ? 'প্রকল্পের গুরুত্বপূর্ণ তথ্যাবলী' : 'Property Overview & Specifications'}</span>
                 <span className="text-xs font-semibold text-primary-700 bg-primary-50 px-2.5 py-1 rounded-lg">
-                  {project.category}
+                  {displayCategory}
                 </span>
               </h2>
               {isLand ? (
@@ -766,7 +772,7 @@ export default function ProjectDetailPage() {
                   <img src={op.thumbnail} alt={op.title} className="w-24 h-24 rounded-xl object-cover shrink-0" />
                   <div className="space-y-1">
                     <span className="text-[10px] font-bold uppercase text-primary-600 bg-emerald-50 px-2 py-0.5 rounded-md">
-                      {op.category}
+                      {getNormalizedCategory(op)}
                     </span>
                     <h4 className="font-bold text-sm text-slate-900 group-hover:text-primary-700 transition">
                       {op.title}
@@ -775,7 +781,7 @@ export default function ProjectDetailPage() {
                     <span className="text-xs font-extrabold text-primary-800 block">
                       {isLandProject(op)
                         ? `Total Price: ${formatBDT(op.estimatedTotalCost)}`
-                        : op.category === 'Ready Flats'
+                        : isReadyFlatProject(op)
                           ? `Flat Price: ${formatBDT(op.estimatedTotalCost || op.landSharePrice)}`
                           : `Land Share: ${formatBDT(op.landSharePrice)}`}
                     </span>

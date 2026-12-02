@@ -12,18 +12,20 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { formatFlatCondition } from '../utils/projectFilters';
+import {
+  formatFlatCondition,
+  isLandProject,
+  isReadyFlatProject,
+  getNormalizedCategory
+} from '../utils/projectFilters';
 
-export const isLandProject = (project) =>
-  project?.projectType === 'land' ||
-  ['Land Projects', 'Residential Plot', 'Commercial Land', 'Industrial / Agro Land'].includes(
-    project?.category
-  );
+export { isLandProject };
 
 export default function ProjectCard({ project }) {
   const { lang, formatBDT, openInquiryModal } = useApp();
   const isLand = isLandProject(project);
-  const isReadyFlat = !isLand && project?.category === 'Ready Flats';
+  const isReadyFlat = isReadyFlatProject(project);
+  const displayCategory = getNormalizedCategory(project);
 
   const areaDisplay = isLand
     ? project.landArea || project.apartmentSize || '5 Katha'
@@ -44,9 +46,9 @@ export default function ProjectCard({ project }) {
           <span className="px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider bg-primary-800 text-white shadow-md">
             {project.status}
           </span>
-          {project.category && (
+          {displayCategory && (
             <span className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-white/90 text-slate-800 backdrop-blur-sm shadow-md">
-              {project.category}
+              {displayCategory}
             </span>
           )}
         </div>

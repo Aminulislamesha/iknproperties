@@ -2,9 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Building, Filter, Search, RotateCcw } from 'lucide-react';
 import SEOHead from '../components/SEOHead';
-import ProjectCard, { isLandProject } from '../components/ProjectCard';
+import ProjectCard from '../components/ProjectCard';
 import { useApp } from '../context/AppContext';
-import { matchesBudgetRange, getDynamicBudgetOptions } from '../utils/projectFilters';
+import {
+  ALL_CATEGORIES,
+  isLandProject,
+  matchesCategoryFilter,
+  matchesBudgetRange,
+  getDynamicBudgetOptions
+} from '../utils/projectFilters';
 
 export default function ProjectsPage() {
   const { lang } = useApp();
@@ -47,9 +53,7 @@ export default function ProjectsPage() {
       (p.titleBn && p.titleBn.includes(searchQuery)) ||
       (p.locationBn && p.locationBn.includes(searchQuery));
 
-    const matchesCategory =
-      categoryFilter === 'All' ||
-      (categoryFilter === 'Land Projects' ? isLandProject(p) : p.category === categoryFilter);
+    const matchesCategory = matchesCategoryFilter(p, categoryFilter);
 
     const matchesStatus =
       statusFilter === 'All' || p.status.toLowerCase() === statusFilter.toLowerCase();
@@ -118,12 +122,11 @@ export default function ProjectsPage() {
                 className="w-full md:w-48 px-3 py-2.5 text-xs font-semibold rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-600"
               >
                 <option value="All">{lang === 'bn' ? 'সকল ক্যাটাগরি' : 'All Categories'}</option>
-                <option value="Land Share Flats">Land Share Flats</option>
-                <option value="Land Projects">Land Projects / Plots</option>
-                <option value="Residential Plot">Residential Plot</option>
-                <option value="Commercial Land">Commercial Land</option>
-                <option value="Ready Flats">Ready Flats</option>
-                <option value="Upcoming Projects">Upcoming Projects</option>
+                {ALL_CATEGORIES.map(cat => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
               </select>
             </div>
 

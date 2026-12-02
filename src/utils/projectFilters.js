@@ -1,3 +1,77 @@
+export const FLAT_CATEGORIES = [
+  'Ready Flats (with land share)',
+  'Ready Flats (without land share)',
+  'Upcoming Flats',
+  'Ongoing Flats'
+];
+
+export const LAND_CATEGORY = 'Lands/ Plots';
+
+export const ALL_CATEGORIES = [
+  'Ready Flats (with land share)',
+  'Ready Flats (without land share)',
+  'Upcoming Flats',
+  'Ongoing Flats',
+  'Lands/ Plots'
+];
+
+export function isLandProject(project) {
+  const cat = (project?.category || '').trim();
+  return (
+    project?.projectType === 'land' ||
+    [
+      'Lands/ Plots',
+      'Land Projects',
+      'Residential Plot',
+      'Commercial Land',
+      'Industrial / Agro Land'
+    ].includes(cat)
+  );
+}
+
+export function isReadyFlatProject(project) {
+  if (isLandProject(project)) return false;
+  const cat = (project?.category || '').trim();
+  return cat.startsWith('Ready Flats');
+}
+
+export function getNormalizedCategory(project) {
+  if (!project) return 'Ongoing Flats';
+  if (isLandProject(project)) return 'Lands/ Plots';
+
+  const cat = (project.category || '').trim();
+  if (ALL_CATEGORIES.includes(cat)) return cat;
+
+  if (cat === 'Ready Flats') {
+    return Number(project.landSharePrice) > 0
+      ? 'Ready Flats (with land share)'
+      : 'Ready Flats (without land share)';
+  }
+  if (cat === 'Upcoming Projects') return 'Upcoming Flats';
+  if (cat === 'Land Share Flats') {
+    if (project.status === 'Upcoming') return 'Upcoming Flats';
+    if (project.status === 'Ready') return 'Ready Flats (with land share)';
+    return 'Ongoing Flats';
+  }
+
+  return project.status === 'Upcoming'
+    ? 'Upcoming Flats'
+    : project.status === 'Ready'
+      ? 'Ready Flats (with land share)'
+      : 'Ongoing Flats';
+}
+
+export function matchesCategoryFilter(project, filterCategory) {
+  if (!filterCategory || filterCategory === 'All') return true;
+  if (filterCategory === 'Land Projects' || filterCategory === 'Lands/ Plots') {
+    return isLandProject(project);
+  }
+  if (filterCategory === 'Ready Flats') {
+    return isReadyFlatProject(project);
+  }
+  return getNormalizedCategory(project) === filterCategory || project?.category === filterCategory;
+}
+
 export const BUDGET_BRACKETS = [
   {
     value: '0-2500000',
@@ -139,4 +213,3 @@ export function getGoogleMapEmbedUrl(googleMapUrl, fallbackLocation) {
   }
   return '';
 }
-

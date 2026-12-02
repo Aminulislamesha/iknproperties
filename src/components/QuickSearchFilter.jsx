@@ -2,8 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, MapPin, Building, DollarSign } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { isLandProject } from './ProjectCard';
-import { getDynamicBudgetOptions } from '../utils/projectFilters';
+import { ALL_CATEGORIES, getDynamicBudgetOptions } from '../utils/projectFilters';
 
 export default function QuickSearchFilter() {
   const { lang } = useApp();
@@ -20,28 +19,6 @@ export default function QuickSearchFilter() {
       .then(data => setProjects(Array.isArray(data) ? data : []))
       .catch(err => console.error(err));
   }, []);
-
-  // Build unique categories dynamically from projects in DB
-  const categories = useMemo(() => {
-    const seen = new Set();
-    const list = [];
-    let hasLand = false;
-
-    for (const p of projects) {
-      if (isLandProject(p)) hasLand = true;
-      const cat = (p.category || '').trim();
-      if (cat && !seen.has(cat)) {
-        seen.add(cat);
-        list.push(cat);
-      }
-    }
-
-    if (hasLand && !seen.has('Land Projects')) {
-      list.push('Land Projects');
-    }
-
-    return list;
-  }, [projects]);
 
   // Build unique locations dynamically from active projects in DB
   const locations = useMemo(() => {
@@ -80,7 +57,7 @@ export default function QuickSearchFilter() {
         onSubmit={handleSearchSubmit}
         className="bg-white rounded-2xl sm:rounded-3xl shadow-2xl p-4 sm:p-6 border border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 items-end"
       >
-        {/* Dynamic Property Category Dropdown */}
+        {/* Property Category Dropdown (All 5 Categories) */}
         <div>
           <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5 flex items-center gap-1.5">
             <Building className="w-3.5 h-3.5 text-primary-600" />
@@ -93,7 +70,7 @@ export default function QuickSearchFilter() {
               className="w-full px-3.5 py-3 text-xs sm:text-sm font-semibold rounded-xl border border-slate-200 bg-slate-50 hover:bg-white focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-600 appearance-none transition cursor-pointer text-slate-800 pr-8"
             >
               <option value="All">{lang === 'bn' ? 'সকল প্রকল্প (All)' : 'All Categories'}</option>
-              {categories.map((cat) => (
+              {ALL_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
                   {cat}
                 </option>
