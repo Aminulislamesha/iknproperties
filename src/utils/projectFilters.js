@@ -72,6 +72,15 @@ export function matchesCategoryFilter(project, filterCategory) {
   return getNormalizedCategory(project) === filterCategory || project?.category === filterCategory;
 }
 
+export function getDynamicCategories(projects) {
+  if (!Array.isArray(projects) || projects.length === 0) {
+    return [];
+  }
+  return ALL_CATEGORIES.filter(cat =>
+    projects.some(p => matchesCategoryFilter(p, cat))
+  );
+}
+
 export const BUDGET_BRACKETS = [
   {
     value: '0-2500000',

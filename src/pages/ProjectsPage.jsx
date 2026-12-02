@@ -5,7 +5,7 @@ import SEOHead from '../components/SEOHead';
 import ProjectCard from '../components/ProjectCard';
 import { useApp } from '../context/AppContext';
 import {
-  ALL_CATEGORIES,
+  getDynamicCategories,
   isLandProject,
   matchesCategoryFilter,
   matchesBudgetRange,
@@ -66,6 +66,7 @@ export default function ProjectsPage() {
     return matchesSearch && matchesCategory && matchesStatus && matchesBed && matchesBudget;
   });
 
+  const dynamicCategories = getDynamicCategories(projects);
   const dynamicBudgetOptions = getDynamicBudgetOptions(projects, lang);
 
   return (
@@ -122,7 +123,7 @@ export default function ProjectsPage() {
                 className="w-full md:w-48 px-3 py-2.5 text-xs font-semibold rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary-600"
               >
                 <option value="All">{lang === 'bn' ? 'সকল ক্যাটাগরি' : 'All Categories'}</option>
-                {ALL_CATEGORIES.map(cat => (
+                {dynamicCategories.map(cat => (
                   <option key={cat} value={cat}>
                     {cat}
                   </option>

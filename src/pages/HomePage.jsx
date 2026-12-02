@@ -5,7 +5,7 @@ import SEOHead from '../components/SEOHead';
 import HeroSlider from '../components/HeroSlider';
 import QuickSearchFilter from '../components/QuickSearchFilter';
 import ProjectCard from '../components/ProjectCard';
-import { ALL_CATEGORIES, matchesCategoryFilter } from '../utils/projectFilters';
+import { getDynamicCategories, matchesCategoryFilter } from '../utils/projectFilters';
 import FounderSection from '../components/FounderSection';
 import CostCalculator from '../components/CostCalculator';
 import ServicesSection from '../components/ServicesSection';
@@ -31,6 +31,8 @@ export default function HomePage() {
       .then(data => setBlogs((data || []).slice(0, 3)))
       .catch(err => console.error(err));
   }, []);
+
+  const dynamicCategories = getDynamicCategories(projects);
 
   const filteredProjects = activeTab === 'All'
     ? projects
@@ -112,7 +114,7 @@ export default function HomePage() {
 
             {/* Category Filter Tabs */}
             <div className="flex items-center gap-2 overflow-x-auto pb-2 md:pb-0">
-              {['All', ...ALL_CATEGORIES].map((tab) => (
+              {['All', ...dynamicCategories].map((tab) => (
                 <button
                   key={tab}
                   onClick={() => setActiveTab(tab)}
