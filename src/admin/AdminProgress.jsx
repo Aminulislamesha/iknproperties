@@ -225,7 +225,7 @@ export default function AdminProgress() {
                     {up.projectTitle}
                   </span>
                   <span className="absolute bottom-3 right-3 bg-primary-700 text-gold px-2.5 py-1 rounded-lg text-xs font-extrabold shadow">
-                    {up.percentage}% Done
+                    {up.percentage}% of Total Construction
                   </span>
                 </div>
 
@@ -343,7 +343,7 @@ export default function AdminProgress() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Completed (%)</label>
+                  <label className="block font-bold text-slate-700 mb-1">Total Construction Completed (%)</label>
                   <input
                     type="number"
                     min="0"

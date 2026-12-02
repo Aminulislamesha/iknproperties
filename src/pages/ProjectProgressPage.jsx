@@ -101,7 +101,9 @@ export default function ProjectProgressPage() {
                     {item.projectTitle}
                   </div>
                   <div className="absolute bottom-3 right-3 bg-primary-700 text-gold px-3 py-1.5 rounded-xl text-xs font-extrabold shadow">
-                    {item.percentage}% Milestone Completed
+                    {lang === 'bn'
+                      ? `মোট নির্মাণের ${item.percentage}% সম্পন্ন`
+                      : `${item.percentage}% of Total Construction`}
                   </div>
                 </div>
 
@@ -123,8 +125,8 @@ export default function ProjectProgressPage() {
                   {/* Progress Bar */}
                   <div className="space-y-1.5 pt-2">
                     <div className="flex justify-between text-xs font-bold text-slate-700">
-                      <span>Overall Progress</span>
-                      <span>{item.percentage}%</span>
+                      <span>{lang === 'bn' ? 'মোট প্রকল্প নির্মাণ অগ্রগতি' : 'Total Construction Progress'}</span>
+                      <span>{lang === 'bn' ? `${item.percentage}% সম্পন্ন` : `${item.percentage}% of Total Project`}</span>
                     </div>
                     <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
                       <div

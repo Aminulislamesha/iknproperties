@@ -69,7 +69,9 @@ export default function ConstructionTracker() {
                   {up.projectTitle}
                 </div>
                 <div className="absolute bottom-3 right-3 bg-primary-700 text-gold px-2.5 py-1 rounded-lg text-[11px] font-extrabold shadow">
-                  {up.percentage}% Completed
+                  {lang === 'bn'
+                    ? `মোট নির্মাণের ${up.percentage}% সম্পন্ন`
+                    : `${up.percentage}% of Total Construction`}
                 </div>
               </div>
 
@@ -90,7 +92,13 @@ export default function ConstructionTracker() {
                   </p>
                 </div>
 
-                <div className="pt-2">
+                <div className="pt-2 space-y-1.5">
+                  <div className="flex items-center justify-between text-[11px] font-bold text-slate-600">
+                    <span>{lang === 'bn' ? 'মোট প্রকল্প নির্মাণ অগ্রগতি' : 'Total Construction Progress'}</span>
+                    <span className="text-primary-700">
+                      {lang === 'bn' ? `${up.percentage}% সম্পন্ন` : `${up.percentage}% of Total Project`}
+                    </span>
+                  </div>
                   <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
                     <div
                       className="h-full bg-gradient-to-r from-emerald-500 to-primary-600 rounded-full"
